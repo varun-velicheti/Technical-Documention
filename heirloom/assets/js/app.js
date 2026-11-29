@@ -204,7 +204,59 @@
     main.innerHTML = `<div class="page">${bands()}${await view()}</div>`;
     await hydrateMedia(main);
     const after = AFTER[r]; if (after) after(main);
+    animateIn(main);
     document.title = (r === 'home' ? 'Heirloom' : ROUTES.find(x => x.id === r).label + ' · Heirloom');
+  }
+
+
+  /* ---------------- motion ---------------- */
+  const REDUCED = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+  const STAGGER = ['.page > *', '.home-tiles > *', '.stats > *', '.objects > *', '.envelopes > *', '.flagships > *', '.templates > *', '.people > *', '.lessons > *', '.prompt-groups > *', '.how-steps > *', '.start-list > *', '.tl-items > *', '.route > *', '.ladder-rungs > *', '.journey-track > *', '.notes > *', '.moments > *', '.g-future > *', '.g-ms > *', '.mini-list > *', '.chapters > *', '.settings > *', '.numbers > *', '.hero-copy > *'];
+  let observer = null;
+  function animateIn(root) {
+    if (REDUCED) return;
+    const vh = window.innerHeight || 800;
+    if (!observer && 'IntersectionObserver' in window) {
+      observer = new IntersectionObserver(entries => entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        const el = en.target; observer.unobserve(el);
+        el.classList.remove('rv-wait'); el.style.setProperty('--i', 0); el.classList.add('ai');
+      }), { rootMargin: '0px 0px -40px 0px' });
+    }
+    STAGGER.forEach(sel => {
+      let n = 0;
+      $$(sel, root).forEach(el => {
+        if (el.classList.contains('ai') || el.classList.contains('pol')) { if (el.classList.contains('pol')) el.style.setProperty('--i', n++); return; }
+        const top = el.getBoundingClientRect().top;
+        if (top < vh || !observer) { el.style.setProperty('--i', Math.min(n++, 10)); el.classList.add('ai'); }
+        else { el.classList.add('rv-wait'); observer.observe(el); }
+      });
+    });
+    $$('.wk.m', root).forEach((el, i) => el.style.setProperty('--d', 300 + i * 35));
+    $$('.gp', root).forEach((el, i) => el.style.setProperty('--i', i));
+    $$('.stat b', root).forEach(countUp);
+  }
+  function countUp(el) {
+    const txt = el.textContent.trim();
+    if (!/^\d{1,6}$/.test(txt) || Number(txt) < 2) return;
+    const to = Number(txt), t0 = performance.now(), dur = 1100;
+    const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e); if (k < 1) requestAnimationFrame(step); };
+    el.textContent = '0'; requestAnimationFrame(step);
+  }
+  function confetti(from) {
+    if (REDUCED) return;
+    const r = from ? from.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const box = document.createElement('div'); box.className = 'confetti';
+    const colors = ['#4f46e5', '#06b6d4', '#8b5cf6', '#f59e0b', '#10b981', '#ec4899', '#38bdf8'];
+    for (let i = 0; i < 70; i++) {
+      const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 260;
+      const c = document.createElement('i');
+      c.style.cssText = `left:${x}px;top:${y}px;background:${colors[i % colors.length]};--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d + 160 + Math.random() * 140}px;--rot:${(Math.random() * 900 - 450) | 0}deg;animation-delay:${Math.random() * 120}ms`;
+      box.appendChild(c);
+    }
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 1900);
   }
 
   /* ---------------- views ---------------- */
@@ -303,7 +355,7 @@
     ev.forEach(e => { const d = Math.floor(Number(e.date.slice(0, 4)) / 10) * 10; (byDecade[d] = byDecade[d] || []).push(e); });
     const used = new Set(visibleEvents().map(e => e.category));
     return `
-    <header class="page-head"><div><span class="eyebrow">${esc(S.profile?.name)} · born ${esc(fmtDate(S.profile?.born))}</span><h1>My story</h1><p class="lede">Every memory in order, decade by decade. Orange marks the high points, blue the hard times and what they taught.</p></div>
+    <header class="page-head"><div><span class="eyebrow">${esc(S.profile?.name)} · born ${esc(fmtDate(S.profile?.born))}</span><h1>My story</h1><p class="lede">Every memory in order, decade by decade. Gold marks the high points, blue the hard times and what they taught.</p></div>
       <div class="toolbar"><button class="btn" data-act="play-reel">${icon('next')} Play the life reel</button>${S.viewAs ? '' : `<button class="btn primary" data-act="new-memory">${icon('plus')} Add a memory</button>`}</div></header>
     <div class="toolbar">
       <label class="search" style="flex:1;max-width:360px">${icon('search')}<span class="sr-only">Search memories</span><input id="tl-q" type="search" placeholder="Search stories, places, lessons" value="${esc(f.q)}"></label>
@@ -386,8 +438,8 @@
       <linearGradient id="gu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--gold)" stop-opacity=".38"/><stop offset="1" stop-color="var(--gold)" stop-opacity=".04"/></linearGradient>
       <linearGradient id="gd" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--slate)" stop-opacity=".38"/><stop offset="1" stop-color="var(--slate)" stop-opacity=".04"/></linearGradient></defs>
       ${grid}${xt}${yl}
-      <path d="${area}" fill="url(#gu)" clip-path="url(#cu)"/><path d="${area}" fill="url(#gd)" clip-path="url(#cd)"/>
-      <path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>
+      <path class="garea" d="${area}" fill="url(#gu)" clip-path="url(#cu)"/><path class="garea" d="${area}" fill="url(#gd)" clip-path="url(#cd)"/>
+      <path class="gline" pathLength="1" d="${d}" fill="none" stroke="var(--plum)" stroke-width="2.5" stroke-linecap="round"/>
       ${dots}</svg>`;
   }
   AFTER.life = root => {
@@ -919,6 +971,7 @@
   function sealCeremony(l) {
     const to = l.to === 'all' ? 'the whole family' : person(l.to)?.name;
     const m = modal({ title: 'Sealed', body: `<div class="ceremony"><div class="big-seal" style="animation:rise .5s ease">${esc(initials(S.profile?.name)[0])}</div><h2>Your letter to ${esc(to)} is sealed.</h2><p class="muted">${esc(unlockText(l))}</p><p class="muted" style="font-size:.85rem">Encrypted with ${esc(l.sealed.alg)}. Nobody can read it before then, including you.</p></div>`, foot: `<button class="btn primary" data-x>Done</button>` });
+    setTimeout(() => confetti($('.big-seal', m)), 250);
     $('[data-x]', m).onclick = () => { m.close(); go('letters'); };
   }
   async function openLetter(id) {
@@ -959,7 +1012,7 @@
     $('[data-x]', m).onclick = m.close;
     if (first) {
       $('#break', m).onclick = async () => {
-        $('#break', m).classList.add('break');
+        $('#break', m).classList.add('break'); confetti($('#break', m));
         await Store.put('letters', Object.assign({}, l, { openedAt: Date.now() }));
         setTimeout(() => { $('#cer', m).hidden = true; content.hidden = false; }, 520);
         await load(); renderChrome();
@@ -1124,6 +1177,7 @@
       sec.innerHTML = await giftSection(g, SECS[cur][0], p);
       sec.classList.remove('in'); void sec.offsetWidth; sec.classList.add('in');
       await hydrateMedia(sec);
+      animateIn(sec);
       $('[data-gprev]', stage).disabled = cur === 0;
       $('[data-gnext]', stage).innerHTML = cur === SECS.length - 1 ? 'Close the gift' : `Next: ${SECS[cur + 1][1]} ${icon('next')}`;
       $('.gift-main', stage).scrollTop = 0;
@@ -1135,7 +1189,7 @@
     $('[data-gnext]', stage).onclick = () => cur === SECS.length - 1 ? close() : show(cur + 1);
     const box = $('.giftbox', stage);
     box.onclick = () => {
-      box.classList.add('opening');
+      box.classList.add('opening'); confetti(box);
       setTimeout(() => { $('.gift-intro', stage).hidden = true; $('.gift-body', stage).hidden = false; show(0); }, 700);
     };
     box.focus();
