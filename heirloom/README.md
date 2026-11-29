@@ -14,6 +14,7 @@ A working web app where a parent or grandparent keeps their life story for their
 - **Places:** the life as a route of towns in order.
 - **Family tree with ancestors:** parents and grandparents too, with remembrance for those who have died. Relatives can add their own side of a memory.
 - **Passcode lock** for shared devices.
+- **Family sharing:** invite family members by WhatsApp or email link. They sign in with a 6-digit email code and see only what you saved for them. Letters are released by the server on their day, or when the keeper confirms the big day. Family members can add their side of a story. Setup takes about 10 minutes; see `SETUP.md`.
 - **Heir view:** see exactly what a son or grandson will see.
 - **Life book:** the archive typeset as a book to print or save as a PDF.
 - **Settings:** export everything as one file, restore it on another device, light or dark theme.
@@ -48,13 +49,18 @@ To put it online for free, use GitHub Pages: repository **Settings → Pages →
 | `assets/js/store.js` | On-device storage (IndexedDB), export and import, letter encryption (AES-256-GCM) |
 | `assets/js/seed.js` | Categories, life chapters, story prompts and the example family |
 | `assets/js/app.js` | Views, composers, voice recorder, life graph, letters, heir view, book |
+| `assets/js/cloud.js` | Family sharing: sign-in, invites, sync, letter keys |
+| `assets/js/config.js` | Your Supabase project URL and anon key (optional) |
+| `supabase/schema.sql` | Database tables, access rules and invite functions for Supabase |
+| `SETUP.md` | Step-by-step guide to turning on family sharing |
 | `sw.js`, `manifest.webmanifest` | Offline support and install-to-home-screen |
 | `assets/img/` | Example photos from Unsplash (free to use) |
 | `STRATEGY.md` | Competitor analysis, feature roadmap, pricing and the plan to go live |
 | `_src/build_artifact.py` | Builds a single-page preview copy in `_artifact/` |
 
 ## Limits of this version
-- Data stays in one browser on one device. Export regularly; cloud sync is part of the hosted version described in `STRATEGY.md`.
+- Without family sharing, data stays in one browser on one device. Export regularly, or turn on sharing (`SETUP.md`).
+- Family sharing needs your own free Supabase project, and does not work inside the claude.ai preview.
 - The app refuses to open sealed letters early, and they are encrypted at rest. Proof against someone who controls the device needs the time-lock service in the hosted version.
 - Live transcription while recording works in Chrome and Edge. Other browsers still record the audio.
 - Example names, stories and photos are placeholders.

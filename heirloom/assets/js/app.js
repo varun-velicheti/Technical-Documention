@@ -39,6 +39,8 @@
     print: '<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7"/>',
     back: '<path d="M15 6l-6 6 6 6"/>',
     key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>',
+    copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
     more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
     next: '<path d="M9 6l6 6-6 6"/>',
     video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/>'
@@ -78,7 +80,7 @@
   const visibleGifts = () => S.viewAs ? S.gifts.filter(g => g.to === S.viewAs) : S.gifts;
   const tmpl = id => GIFT_TEMPLATES.find(t => t.id === id) || GIFT_TEMPLATES[0];
   const fillT = (str, p) => String(str || '').replace(/\{name\}/g, p?.name || 'You').replace(/\{first\}/g, firstName(p?.name) || 'you');
-  const visibleLetters = () => S.viewAs ? S.letters.filter(l => l.to === S.viewAs || l.to === 'all') : S.letters;
+  const visibleLetters = () => S.viewAs ? S.letters.filter(l => l.to === S.viewAs || l.to === 'all' || (S.member && l.unlock?.keeper === S.viewAs)) : S.letters;
 
   function unlockDate(l) {
     if (l.unlock.type === 'date') return l.unlock.date;
@@ -140,6 +142,8 @@
     S.events = sortEvents(await Store.all('events'));
     S.heirlooms = await Store.all('heirlooms');
     S.lock = await Store.get('meta', 'lock');
+    S.member = Cloud.isMember;
+    if (S.member) S.viewAs = Cloud.state.personId;
     S.gifts = (await Store.all('gifts')).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     S.letters = (await Store.all('letters')).sort((a, b) => (unlockDate(a) || '9999').localeCompare(unlockDate(b) || '9999'));
     applyTheme();
@@ -182,12 +186,15 @@
     }).join('');
     const ab = $('#add-btn'); if (ab) ab.hidden = !!S.viewAs;
     const p = S.profile;
-    $('#vault-chip').innerHTML = p ? `<span class="avatar sm" style="background:var(--plum)">${esc(initials(p.name))}</span><div><b style="font-size:.86rem">${esc(p.name)}</b><small>${Store.persistent ? 'Saved on this device' : 'Not saved: storage blocked'}</small></div>` : '';
+    $('#vault-chip').innerHTML = p ? `<span class="avatar sm" style="background:var(--plum)">${esc(initials(p.name))}</span><div><b style="font-size:.86rem">${esc(p.name)}</b><small>${Cloud.active ? (Cloud.status === 'syncing' ? 'Syncing…' : Cloud.status === 'error' ? 'Sync paused' : 'Shared with family') : Store.persistent ? 'Saved on this device' : 'Not saved: storage blocked'}</small></div>` : '';
   }
 
   function bands() {
     let out = '';
-    if (S.viewAs) {
+    if (S.member) {
+      const p = person(S.viewAs);
+      out += `<div class="heir-band member">${icon('family')}<span>Welcome, <b>${esc(firstName(p?.name || Cloud.state.name))}</b>. These are the stories, treasures and letters ${esc(firstName(S.profile?.name || 'your family'))} kept for you.</span><span class="sp"></span><button class="btn sm" data-act="member-memory" style="background:var(--paper);color:var(--ink);border-color:var(--paper)">${icon('plus')} Add your side of a story</button></div>`;
+    } else if (S.viewAs) {
       const p = person(S.viewAs);
       out += `<div class="heir-band">${icon('eye')}<span>You are seeing what <b>${esc(p?.name)}</b> (${esc(p?.relation)}) will see. Private memories and other people’s letters are hidden.</span><span class="sp"></span><button class="btn sm" data-act="exit-heir" style="background:var(--paper);color:var(--ink);border-color:var(--paper)">Back to my view</button></div>`;
     } else if (S.profile?.demo) {
@@ -512,6 +519,7 @@
 
   /* family */
   VIEWS.family = async () => {
+    if (Cloud.isOwner) { try { S.cloudMembers = await Cloud.members(); } catch (e) { S.cloudMembers = S.cloudMembers || []; } }
     const gens = { anc2: [], anc: [], elder: [], kids: [], grand: [], great: [] };
     S.people.forEach(p => {
       const r = (p.relation || '').toLowerCase().trim();
@@ -541,7 +549,7 @@
       const mem = S.events.filter(e => (e.people || []).includes(p.id)).length;
       return `<div class="card person"><div class="person-top">${avatar(p)}<div style="min-width:0"><h3>${esc(p.name)}</h3><span class="muted" style="font-size:.85rem">${esc(p.relation)}${p.passed ? ` · ${esc((p.born || '').slice(0, 4))}–${esc(p.passed)} · <b>In loving memory</b>` : p.born ? ' · born ' + esc(p.born.slice(0, 4)) : ''}${p.keeper ? ' · <b style="color:var(--gold)">Keeper</b>' : ''}</span></div></div>
         <div class="stats-row"><span><b>${mem}</b> memories</span><span><b>${letters}</b> letters</span><span><b>${objs}</b> heirlooms</span></div>
-        ${S.viewAs ? '' : `<div class="toolbar">${p.passed ? '' : `<button class="btn sm" data-act="view-as" data-id="${p.id}">${icon('eye')} See as ${esc(firstName(p.name))}</button>`}<button class="btn sm ghost" data-act="edit-person" data-id="${p.id}">${icon('edit')} Edit</button></div>`}</div>`;
+        ${S.viewAs ? '' : `<div class="toolbar">${inviteControls(p)}${p.passed ? '' : `<button class="btn sm" data-act="view-as" data-id="${p.id}">${icon('eye')} See as ${esc(firstName(p.name))}</button>`}<button class="btn sm ghost" data-act="edit-person" data-id="${p.id}">${icon('edit')} Edit</button></div>`}</div>`;
     }).join('')}</div>` : '<div class="empty">Add your children, grandchildren and a keeper you trust.</div>'}
     <div class="card flat" style="background:var(--sheet-2)"><h3>Keepers</h3><p class="muted" style="margin-top:6px">A keeper is someone you trust, often a spouse or a sibling, who confirms life moments like a wedding day so milestone letters can open. In the hosted version, keepers can also release your legacy letters after you are gone, with two keepers needed to agree.</p></div>`;
   };
@@ -567,11 +575,13 @@
 
   /* vault */
   VIEWS.vault = async () => {
+    if (S.member) return memberSettings();
     const blobs = await Store.all('blobs');
     const bytes = blobs.reduce((s, b) => s + (b.size || 0), 0);
     return `
-    <header class="page-head"><div><span class="eyebrow">Your data, your rules</span><h1>Settings</h1><p class="lede">Everything you add stays on this device unless you export it. No ads, no selling data, no AI rewriting your words, and no subscription holding your memories hostage.</p></div></header>
+    <header class="page-head"><div><span class="eyebrow">Your data, your rules</span><h1>Settings</h1><p class="lede">${Cloud.isOwner ? 'Your story is saved on this device and shared with the family members you invited.' : 'Everything you add stays on this device unless you export it or turn on family sharing.'} No ads, no selling data, no AI rewriting your words, and no subscription holding your memories hostage.</p></div></header>
     <div class="settings">
+      ${sharingCard()}
       <div class="card"><h3>Storage</h3><p class="muted" style="margin-top:6px">${Store.persistent ? 'Saved in this browser’s private storage.' : 'This browser is blocking storage, so changes last only until you close the tab. Export before you leave.'}</p>
         <div class="stats" style="margin-top:14px;grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><b>${S.events.length + S.heirlooms.length + S.letters.length}</b><span>items</span></div><div class="stat"><b>${(bytes / 1048576).toFixed(1)}</b><span>MB of photos and voice</span></div></div></div>
       <div class="card"><h3>Export or restore</h3><p class="muted" style="margin-top:6px">One file holds every story, photo, recording and sealed letter. Keep a copy somewhere safe, or move to a new device.</p>
@@ -616,7 +626,8 @@
 
   /* ---------------- media pickers ---------------- */
   function mountPhotos(root, refs) {
-    const gal = $('.gallery', root), drop = $('.drop', root), input = $('input[type=file]', root);
+    const box = root.classList && root.classList.contains('ch-card') ? root : (root.querySelector('.photo-field') || root);
+    const gal = $('.gallery', box), drop = $('.drop', box), input = $('input[type=file][accept*="image"]', box);
     const draw = async () => {
       gal.innerHTML = '';
       for (const [i, r] of refs.entries()) {
@@ -661,7 +672,7 @@
       img.src = u;
     });
   }
-  const photoField = label => `<div class="field"><span>${label}</span><div class="gallery"></div><div class="drop" role="button" tabindex="0">${icon('image')}<b>Add photos or videos</b><span>Drop files here or choose from your device. Scans of old prints and short video messages both work.</span></div><input type="file" accept="image/*,video/*" multiple hidden></div>`;
+  const photoField = label => `<div class="field photo-field"><span>${label}</span><div class="gallery"></div><div class="drop" role="button" tabindex="0">${icon('image')}<b>Add photos or videos</b><span>Drop files here or choose from your device. Scans of old prints and short video messages both work.</span></div><input type="file" accept="image/*,video/*" multiple hidden></div>`;
 
   /* voice: record with the microphone, transcribe live where the browser can, or upload a file */
   const LANGS = [['en-IN', 'English'], ['hi-IN', 'हिन्दी Hindi'], ['te-IN', 'తెలుగు Telugu'], ['ta-IN', 'தமிழ் Tamil'], ['ml-IN', 'മലയാളം Malayalam'], ['kn-IN', 'ಕನ್ನಡ Kannada'], ['mr-IN', 'मराठी Marathi'], ['bn-IN', 'বাংলা Bengali'], ['gu-IN', 'ગુજરાતી Gujarati'], ['en-US', 'English (US)'], ['en-GB', 'English (UK)']];
@@ -806,6 +817,7 @@
         category: $('#m-cat', m).value, mood: Number(mood.value), lesson: $('#m-lesson', m).value.trim(), audio: state.audio, song: $('#m-song', m).value.trim(), toldBy: $('#m-told', m).value || null,
         people: $$('[data-pid][aria-pressed=true]', m).map(c => c.dataset.pid), visibleTo: vis === 'all' ? 'all' : vis === 'me' ? [] : [vis], updatedAt: Date.now()
       });
+      if (opts.toldBy) { e.toldBy = opts.toldBy; e.visibleTo = 'all'; }
       await Store.put('events', e);
       await load(); m.close(); toast(existing ? 'Memory updated' : 'Memory saved to your story'); existing ? render() : go('timeline');
     };
@@ -824,11 +836,11 @@
         ${e.lesson ? `<div class="lesson-inline" style="font-size:1rem"><b>What it taught me:</b> ${esc(e.lesson)}</div>` : ''}
         ${e.media?.length > 1 ? `<div class="gallery">${e.media.slice(1).map(r => `<div class="g" data-media="${esc(r)}"></div>`).join('')}</div>` : ''}
         ${ppl.length ? `<div class="toolbar"><span class="muted" style="font-size:.85rem">With</span>${ppl.map(p => `<span class="tag">${avatar(p, 'xs')} ${esc(p.name)}</span>`).join('')}</div>` : ''}`,
-      foot: S.viewAs ? `<button class="btn" data-x>Close</button>` : `<button class="btn" data-x>Close</button><button class="btn primary" data-edit>${icon('edit')} Edit</button>`
+      foot: S.viewAs && !(S.member && e.toldBy === Cloud.state.personId) ? `<button class="btn" data-x>Close</button>` : `<button class="btn" data-x>Close</button><button class="btn primary" data-edit>${icon('edit')} Edit</button>`
     });
     await hydrateMedia(m);
     $('[data-x]', m).onclick = m.close;
-    const ed = $('[data-edit]', m); if (ed) ed.onclick = () => { m.close(); memoryComposer(e); };
+    const ed = $('[data-edit]', m); if (ed) ed.onclick = () => { m.close(); memoryComposer(e, S.member ? { toldBy: Cloud.state.personId } : {}); };
   }
 
   /* ---------------- heirloom composer ---------------- */
@@ -990,15 +1002,22 @@
       });
       $('[data-x]', m).onclick = m.close;
       const rel = $('[data-release]', m);
+      if (rel && S.member && Cloud.state.personId !== l.unlock.keeper) rel.remove();
       if (rel) rel.onclick = () => {
         m.close();
         confirmBox(`Only do this if ${keeper.name} confirms that “${l.unlock.label}” has happened. The letter will open for ${to}.`, 'Confirm and release', async () => {
+          if (S.member) { try { await Cloud.release(l.id); await load(); toast('Released. The letter can now be opened.'); render(); } catch (e) { toast(e.message); } return; }
           await Store.put('letters', Object.assign({}, l, { released: true, releasedAt: Date.now() })); await load(); toast('Released by the keeper'); render();
         });
       };
       return;
     }
+    if (S.member && l.to !== Cloud.state.personId && l.to !== 'all') { toast(`Released. Only ${person(l.to)?.name || 'its recipient'} can open this letter.`); return; }
     let payload;
+    if (S.member && !(await Store.get('keys', l.id))) {
+      try { const k = await Cloud.letterKey(l.id); if (k) await Store.put('keys', { id: l.id, k }); } catch (e) {}
+      if (!(await Store.get('keys', l.id))) { toast('This letter has not been released yet. Check again on its day.'); return; }
+    }
     try { payload = await Seal.open(l.id, l.sealed); } catch (e) { toast('This letter could not be decrypted on this device.'); return; }
     const first = !l.openedAt;
     const m = modal({
@@ -1594,6 +1613,181 @@
       }).join('')}</div></section>`;
   }
 
+  /* ---------------- family sharing: screens ---------------- */
+  const ago = d => { if (!d) return 'not yet'; const s = Math.round((Date.now() - d) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : Math.round(s / 3600) + ' h ago'; };
+
+  /* email + 6-digit code; resolves with the signed-in user, or null if closed */
+  function signInModal(intro) {
+    return new Promise(resolve => {
+      let done = false;
+      const m = modal({
+        title: 'Sign in',
+        body: `<p class="muted">${esc(intro || 'We will email you a 6-digit code. No password needed.')}</p>
+          <div id="si-1" class="si"><label class="field"><span>Your email</span><input id="si-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"></label></div>
+          <div id="si-2" class="si" hidden><p>We sent a code to <b id="si-to"></b>. Type it below, or tap the link in the email on this device.</p>
+            <label class="field"><span>6-digit code</span><input id="si-code" class="input code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"></label>
+            <button type="button" class="btn sm ghost" id="si-back">Use a different email</button></div>
+          <p class="si-err" role="alert"></p>`,
+        foot: `<button class="btn" data-cancel>Cancel</button><button class="btn primary" id="si-go">Send my code</button>`,
+        onClose: () => { if (!done) resolve(null); }
+      });
+      const err = $('.si-err', m), go = $('#si-go', m);
+      let step = 1;
+      $('[data-cancel]', m).onclick = m.close;
+      $('#si-back', m).onclick = () => { step = 1; $('#si-1', m).hidden = false; $('#si-2', m).hidden = true; go.textContent = 'Send my code'; };
+      const submit = async () => {
+        err.textContent = ''; go.disabled = true;
+        try {
+          if (step === 1) {
+            const email = $('#si-email', m).value.trim();
+            if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('Enter a valid email address.');
+            await Cloud.sendCode(email);
+            $('#si-to', m).textContent = email; step = 2; $('#si-1', m).hidden = true; $('#si-2', m).hidden = false; go.textContent = 'Sign in'; $('#si-code', m).focus();
+          } else {
+            const code = $('#si-code', m).value.replace(/\D/g, '');
+            if (code.length !== 6) throw new Error('The code has 6 digits.');
+            const u = await Cloud.verifyCode($('#si-email', m).value, code);
+            done = true; m.close(); resolve(u);
+          }
+        } catch (e) { err.textContent = e.message || 'That did not work. Try again.'; }
+        go.disabled = false;
+      };
+      go.onclick = submit;
+      m.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+    });
+  }
+
+  /* someone opened an invite link */
+  async function joinScreen(code) {
+    const clean = () => { try { const u = new URL(location.href); u.searchParams.delete('invite'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (e) {} };
+    let info = null, problem = '';
+    if (!Cloud.configured) problem = 'This copy of Heirloom is not connected to a family yet, so the invite cannot be opened here. Open the link exactly as it was sent to you.';
+    else { try { info = await Cloud.inviteInfo(code); } catch (e) { problem = e.message; } if (!info && !problem) problem = 'This invite link has already been used or is no longer valid. Ask for a new one.'; }
+    return new Promise(resolve => {
+      const el = document.createElement('div');
+      el.className = 'join';
+      el.innerHTML = `<div class="join-box"><div class="join-logo">${LOGO}<b>Heirloom</b></div>
+        ${info ? `<span class="eyebrow">You are invited</span><h1>${esc(info.inviter)} saved something for you</h1>
+          <p class="muted">Join to see the stories, treasures and letters kept for <b>${esc(info.person_name)}</b> in ${esc(info.family_name)}.${info.role === 'keeper' ? ' You are also a keeper: you confirm big days so letters can open.' : ''}</p>
+          <div class="join-steps"><span>${icon('mail')} Sign in with your email</span><span>${icon('lock')} Private to your family</span><span>${icon('letter')} Letters open on their day</span></div>
+          <button class="btn primary big" id="join-go">${Cloud.user ? `Continue as ${esc(Cloud.user.email)}` : 'Join with my email'}</button>
+          ${Cloud.user ? `<button class="btn ghost" id="join-other">Use a different email</button>` : ''}`
+        : `<h1>This invite cannot be opened</h1><p class="muted">${esc(problem)}</p>`}
+        <p class="join-err" role="alert"></p><button class="btn ghost sm" id="join-skip">Not now, just look around</button></div>`;
+      document.body.appendChild(el);
+      const finish = v => { el.remove(); clean(); resolve(v); };
+      $('#join-skip', el).onclick = () => finish(false);
+      const accept = async () => {
+        try { const mm = await Cloud.joinWithInvite(code); toast(`Welcome, ${firstName(mm.display_name)}.`); finish(true); }
+        catch (e) { $('.join-err', el).textContent = e.message; }
+      };
+      const go = $('#join-go', el);
+      if (go) go.onclick = async () => {
+        if (!Cloud.user) { const u = await signInModal(`Sign in to join ${info.family_name}. We will email you a 6-digit code.`); if (!u) return; }
+        accept();
+      };
+      const other = $('#join-other', el);
+      if (other) other.onclick = async () => { await Cloud.signOut(); const u = await signInModal(); if (u) accept(); };
+    });
+  }
+
+  /* turn sharing on, or sign in on another device */
+  async function startSharingFlow() {
+    if (S.profile?.demo) { toast('Start your own story first. The sample family cannot be shared.'); return; }
+    if (!Cloud.user) { const u = await signInModal('Sign in to turn on family sharing. We will email you a 6-digit code.'); if (!u) return; }
+    try {
+      const ms = await Cloud.memberships();
+      const asMember = ms.find(x => x.role !== 'owner');
+      if (asMember && !ms.some(x => x.role === 'owner')) {
+        confirmBox(`This email belongs to ${asMember.display_name} in ${asMember.family_name}. Open that family on this device? The sample family here will be replaced.`, 'Open my family', async () => { await Cloud.becomeMember(asMember.family_id); await load(); go('home'); });
+        return;
+      }
+      toast('Turning on family sharing…');
+      await Cloud.startSharing(S.profile);
+      await load(); toast('Family sharing is on. Now invite your family.'); go('family');
+    } catch (e) { toast(e.message); }
+  }
+  async function signInExisting() {
+    const u = await signInModal('Sign in with the email you were invited with. We will email you a 6-digit code.'); if (!u) return;
+    try {
+      const ms = await Cloud.memberships();
+      if (!ms.length) { toast('This email is not part of a family yet. Ask for an invite link.'); return; }
+      const own = ms.find(x => x.role === 'owner');
+      if (own && !S.profile?.demo) { await Cloud.startSharing(S.profile); await load(); toast('Signed in. Your family copy is up to date.'); render(); return; }
+      const mm = own || ms[0];
+      if (own) { toast('Your story is stored in the cloud. Opening it here…'); }
+      await Cloud.becomeMember(mm.family_id); await load(); toast(`Welcome back, ${firstName(mm.display_name)}.`); go('home');
+    } catch (e) { toast(e.message); }
+  }
+
+  function sharingCard() {
+    if (FRAMED) return `<div class="card share-card"><h3>Family sharing</h3><p class="muted" style="margin-top:6px">Invites and sign-in work when Heirloom runs on its own website, for example on GitHub Pages. This preview keeps everything on this device only.</p></div>`;
+    if (!Cloud.configured) return `<div class="card share-card"><h3>Family sharing</h3><p class="muted" style="margin-top:6px">Invite your children and grandchildren so they can see what you saved for them on their own phones. It needs a free Supabase project, set up once.</p>
+      <details class="setup"><summary>Set it up (about 10 minutes)</summary><ol><li>Create a free project at supabase.com.</li><li>In the project, open SQL Editor, paste the file <b>supabase/schema.sql</b> from this app and press Run.</li><li>In Authentication › Email templates, add <code>{{ .Token }}</code> to the Magic Link email so it contains a 6-digit code.</li><li>In Authentication › URL Configuration, add this website’s address.</li><li>Copy the Project URL and the anon public key from Project Settings › API and paste them below.</li></ol></details>
+      <div class="grid2" style="margin-top:12px"><label class="field"><span>Project URL</span><input id="cfg-url" placeholder="https://xxxx.supabase.co"></label><label class="field"><span>Anon public key</span><input id="cfg-key" placeholder="eyJhbGciOi…"></label></div>
+      <div class="toolbar" style="margin-top:12px"><button class="btn primary" data-act="cloud-connect">Connect</button></div></div>`;
+    if (Cloud.isOwner) return `<div class="card share-card on"><div class="share-head"><span class="live-dot"></span><h3>Family sharing is on</h3></div><p class="muted" style="margin-top:6px">Signed in as ${esc(Cloud.user.email)}. Last synced ${esc(ago(Cloud.lastSync))}${Cloud.status === 'error' ? ` · <b style="color:var(--wax)">${esc(Cloud.error)}</b>` : ''}.</p>
+      <div class="toolbar" style="margin-top:14px"><a class="btn primary" href="#family">${icon('family')} Invite family</a><button class="btn" data-act="cloud-sync">Sync now</button><button class="btn ghost" data-act="cloud-signout">Sign out</button></div></div>`;
+    return `<div class="card share-card"><h3>Family sharing</h3><p class="muted" style="margin-top:6px">${S.profile?.demo ? 'Start your own story, then turn on sharing to invite your family.' : 'Share your story with your family. Each person sees only what you choose for them.'}</p>
+      <div class="toolbar" style="margin-top:14px">${S.profile?.demo ? `<button class="btn primary" data-act="start-own">Start my own story</button>` : `<button class="btn primary" data-act="cloud-start">Turn on family sharing</button>`}<button class="btn" data-act="cloud-signin">I was invited: sign in</button></div>
+      <details class="setup"><summary>Project connection</summary><p class="muted" style="margin:8px 0">Connected to ${esc((Cloud.config() || {}).url || 'a test server')}.</p><button class="btn sm ghost danger" data-act="cloud-disconnect">Disconnect</button></details></div>`;
+  }
+  function memberSettings() {
+    return `<header class="page-head"><div><span class="eyebrow">${esc(Cloud.state.familyName || 'Your family')}</span><h1>Settings</h1><p class="lede">You are signed in as ${esc(Cloud.user?.email || Cloud.state.email)}. Everything here was shared with you by your family.</p></div></header>
+      <div class="settings">
+        <div class="card share-card on"><div class="share-head"><span class="live-dot"></span><h3>Connected to your family</h3></div><p class="muted" style="margin-top:6px">You see the stories, treasures and letters kept for ${esc(Cloud.state.name || 'you')}. Letters open on their day. Last updated ${esc(ago(Cloud.lastSync))}.</p>
+          <div class="toolbar" style="margin-top:14px"><button class="btn" data-act="cloud-sync">Check for new stories</button><button class="btn ghost" data-act="cloud-signout">Sign out</button></div></div>
+        <div class="card"><h3>Text size</h3><div class="chips" style="margin-top:12px">${textSizeChips()}</div></div>
+        <div class="card"><h3>Appearance</h3><div class="chips" style="margin-top:12px">${['system', 'light', 'dark'].map(t => `<span class="chip" role="button" tabindex="0" data-theme-set="${t}" aria-pressed="${(S.settings.theme || 'system') === t}">${t[0].toUpperCase() + t.slice(1)}</span>`).join('')}</div></div>
+        <div class="card"><h3>Passcode lock</h3><p class="muted" style="margin-top:6px">${S.lock ? 'On.' : 'Off.'}</p><div class="toolbar" style="margin-top:14px"><button class="btn" data-act="set-lock">${icon('lock')} ${S.lock ? 'Change or remove passcode' : 'Set a passcode'}</button></div></div>
+      </div>`;
+  }
+
+  /* invite one person */
+  function inviteModal(p) {
+    const m = modal({
+      title: `Invite ${firstName(p.name)}`,
+      body: `<div id="iv-1"><p class="muted">${esc(firstName(p.name))} will see the memories you shared with everyone or with them, the treasures, and their own future letters when each one opens.</p>
+          <div class="choices" id="iv-role" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" class="choice" data-role="family" aria-pressed="${!p.keeper}"><b>Family member</b><small>Sees what you saved for them.</small></button><button type="button" class="choice" data-role="keeper" aria-pressed="${!!p.keeper}"><b>Keeper</b><small>Also confirms big days, like a wedding, so those letters can open.</small></button></div>
+          <label class="field" style="margin-top:12px"><span>Their email (optional, just for your records)</span><input id="iv-email" type="email" placeholder="name@example.com"></label></div>
+        <div id="iv-2" hidden><p>Send this link to <b>${esc(firstName(p.name))}</b>. It works once, for them only.</p>
+          <div class="invite-link"><input id="iv-link" class="input" readonly><button class="btn" data-act="iv-copy">${icon('copy')} Copy</button></div>
+          <div class="toolbar" style="margin-top:12px"><a class="btn primary" id="iv-wa" target="_blank" rel="noopener">Share on WhatsApp</a><a class="btn" id="iv-mail">Send by email</a></div>
+          <p class="muted" style="font-size:.84rem;margin-top:10px">Anyone with this link can join as ${esc(firstName(p.name))}, so send it only to them.</p></div>`,
+      foot: `<button class="btn" data-cancel>Cancel</button><button class="btn primary" id="iv-go">Create invite link</button>`
+    });
+    let role = p.keeper ? 'keeper' : 'family';
+    $$('[data-role]', m).forEach(b => b.onclick = () => { role = b.dataset.role; $$('[data-role]', m).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    $('[data-cancel]', m).onclick = m.close;
+    const showLink = code => {
+      const link = Cloud.inviteLink(code);
+      const msg = `${S.profile?.name || 'I'} saved some stories, treasures and letters for you in Heirloom. Open this link to see them: ${link}`;
+      $('#iv-1', m).hidden = true; $('#iv-2', m).hidden = false; $('#iv-link', m).value = link;
+      $('#iv-wa', m).href = 'https://wa.me/?text=' + encodeURIComponent(msg);
+      $('#iv-mail', m).href = 'mailto:' + encodeURIComponent($('#iv-email', m).value || '') + '?subject=' + encodeURIComponent('Something saved for you in Heirloom') + '&body=' + encodeURIComponent(msg);
+      $('#iv-go', m).hidden = true; $('[data-cancel]', m).textContent = 'Done';
+    };
+    m.addEventListener('click', async e => {
+      if (!e.target.closest('[data-act="iv-copy"]')) return;
+      const inp = $('#iv-link', m);
+      try { await navigator.clipboard.writeText(inp.value); toast('Link copied'); } catch (er) { inp.select(); toast('Select the link and copy it'); }
+    });
+    $('#iv-go', m).onclick = async () => {
+      try { const r = await Cloud.invite(p, role, $('#iv-email', m).value.trim()); showLink(r.invite_code); S.cloudMembers = await Cloud.members(); }
+      catch (e) { toast(e.message); }
+    };
+    m.showLink = showLink;
+    return m;
+  }
+  function inviteControls(p) {
+    if (p.passed) return '';
+    if (!Cloud.isOwner) return `<button class="btn sm" data-act="invite" data-id="${p.id}">${icon('mail')} Invite</button>`;
+    const mem = (S.cloudMembers || []).filter(x => x.person_id === p.id && x.status !== 'revoked').sort((a, b) => (a.status === 'active' ? -1 : 1))[0];
+    if (!mem) return `<button class="btn sm primary" data-act="invite" data-id="${p.id}">${icon('mail')} Invite</button>`;
+    if (mem.status === 'active') return `<span class="tag joined">✓ Joined</span>`;
+    return `<span class="tag">Invited</span><button class="btn sm" data-act="invite-copy" data-code="${esc(mem.invite_code)}" data-id="${p.id}">Send link again</button><button class="btn sm ghost" data-act="invite-cancel" data-mid="${mem.id}">Cancel</button>`;
+  }
+
   /* ---------------- people & profile ---------------- */
   const COLORS = ['#6b2d56', '#4d6380', '#3f7a55', '#9c7630', '#8e2b3b', '#2f6f73', '#5b4b8a'];
   function personComposer(existing) {
@@ -1675,6 +1869,24 @@
       case 'open-letter': openLetter(id); break;
       case 'ladder-write': { const age = Number(a.dataset.age), pr = LADDER.find(x => x.age === age); letterComposer(null, null, { to: S.ladderFor, age, title: pr ? pr.title : '', hint: pr ? pr.hint : '' }); break; }
       case 'add': addChooser(); break;
+      case 'member-memory': memoryComposer(null, { toldBy: Cloud.state.personId }); break;
+      case 'cloud-connect': { const url = $('#cfg-url').value.trim(), key = $('#cfg-key').value.trim(); if (!/^https:\/\/.+/.test(url) || key.length < 20) { toast('Paste the Project URL (https://…) and the anon public key.'); break; } Cloud.setConfig(url, key); toast('Connected. Now turn on family sharing.'); render(); break; }
+      case 'cloud-disconnect': Cloud.setConfig(null); toast('Disconnected from the project.'); render(); break;
+      case 'cloud-start': startSharingFlow(); break;
+      case 'cloud-signin': signInExisting(); break;
+      case 'cloud-sync': try { await Cloud.flush(); await Cloud.pull(); await load(); toast('Up to date'); render(); } catch (e) { toast(e.message); } break;
+      case 'cloud-signout': confirmBox(S.member ? 'You will be signed out and the family’s stories will be removed from this device. You can sign in again any time.' : 'Your story stays on this device but stops syncing to your family until you sign in again.', 'Sign out', async () => {
+        const wasMember = await Cloud.signOut();
+        if (wasMember) { await Store.clear(); location.reload(); return; }
+        await load(); toast('Signed out'); render();
+      }); break;
+      case 'invite': {
+        const p = person(id); if (!p) break;
+        if (!Cloud.isOwner) { if (FRAMED) { toast('Invites work when Heirloom runs on its own website.'); break; } toast('Turn on family sharing first.'); go('vault'); break; }
+        inviteModal(p); break;
+      }
+      case 'invite-copy': { const m = inviteModal(person(id)); m.showLink(a.dataset.code); break; }
+      case 'invite-cancel': confirmBox('This invite link will stop working.', 'Cancel invite', async () => { await Cloud.revoke(a.dataset.mid); render(); }); break;
       case 'more': moreSheet(); break;
       case 'answer-random': memoryComposer(null, { prompt: weeklyPrompt().q }); break;
       case 'hide-how': pref('heirloom-hide-how', '1'); render(); break;
@@ -1688,7 +1900,7 @@
       case 'new-person': personComposer(); break;
       case 'edit-person': personComposer(person(id)); break;
       case 'view-as': S.viewAs = id; go('home'); window.scrollTo(0, 0); break;
-      case 'exit-heir': S.viewAs = null; go('family'); break;
+      case 'exit-heir': if (S.member) break; S.viewAs = null; go('family'); break;
       case 'start-own': profileComposer(true); break;
       case 'edit-profile': profileComposer(false); break;
       case 'print': window.print(); break;
@@ -1714,17 +1926,22 @@
     $('#brand-slot').innerHTML = LOGO;
     $('#brand-slot-m').innerHTML = LOGO;
     await Store.init();
+    Cloud.unlockFor = l => unlockDate(l);
+    Cloud.onChange = async () => { await load(); render(); };
+    Cloud.onStatus = () => renderChrome();
+    const cb = await Cloud.boot(Store);
     let profile = await Store.get('meta', 'profile');
     /* the example family is refreshed when it gains new content; a real vault is never touched */
     const DEMO_VERSION = 4;
     const mark = await Store.get('meta', 'demo-version');
-    if (!profile || (profile.demo && (!mark || mark.v < DEMO_VERSION))) {
+    if (!Cloud.isMember && (!profile || (profile.demo && (!mark || mark.v < DEMO_VERSION)))) {
       await Store.clear(); await seedDemo(Store, Seal);
       await Store.put('meta', { id: 'demo-version', v: DEMO_VERSION });
     }
     const lock = await Store.get('meta', 'lock');
     let unlocked = false; try { unlocked = sessionStorage.getItem('heirloom-unlocked') === '1'; } catch (e) {}
     if (lock && !unlocked) await lockScreen(lock);
+    if (cb.invite) await joinScreen(cb.invite);
     await load();
     window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
     await render();
