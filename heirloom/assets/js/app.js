@@ -248,7 +248,7 @@
     const r = from ? from.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
     const box = document.createElement('div'); box.className = 'confetti';
-    const colors = ['#4f46e5', '#06b6d4', '#8b5cf6', '#f59e0b', '#10b981', '#ec4899', '#38bdf8'];
+    const colors = ['#0d9488', '#2dd4bf', '#22b8cf', '#f59e0b', '#3b82f6', '#a3e635', '#f472b6'];
     for (let i = 0; i < 70; i++) {
       const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 260;
       const c = document.createElement('i');
@@ -355,7 +355,7 @@
     ev.forEach(e => { const d = Math.floor(Number(e.date.slice(0, 4)) / 10) * 10; (byDecade[d] = byDecade[d] || []).push(e); });
     const used = new Set(visibleEvents().map(e => e.category));
     return `
-    <header class="page-head"><div><span class="eyebrow">${esc(S.profile?.name)} · born ${esc(fmtDate(S.profile?.born))}</span><h1>My story</h1><p class="lede">Every memory in order, decade by decade. Gold marks the high points, blue the hard times and what they taught.</p></div>
+    <header class="page-head"><div><span class="eyebrow">${esc(S.profile?.name)} · born ${esc(fmtDate(S.profile?.born))}</span><h1>My story</h1><p class="lede">Every memory in order, decade by decade. Gold marks the high points, grey the hard times and what they taught.</p></div>
       <div class="toolbar"><button class="btn" data-act="play-reel">${icon('next')} Play the life reel</button>${S.viewAs ? '' : `<button class="btn primary" data-act="new-memory">${icon('plus')} Add a memory</button>`}</div></header>
     <div class="toolbar">
       <label class="search" style="flex:1;max-width:360px">${icon('search')}<span class="sr-only">Search memories</span><input id="tl-q" type="search" placeholder="Search stories, places, lessons" value="${esc(f.q)}"></label>
