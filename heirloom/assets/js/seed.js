@@ -105,6 +105,42 @@
     ]
   };
 
+
+  /* ages for a lifetime of letters, written today for a child, opened one by one */
+  const LADDER = [
+    { age: 1, title: 'Your first birthday story', hint: 'The day you were born, your first year, the little things you did.' },
+    { age: 5, title: 'What we love about you', hint: 'What makes them them at five. Their laugh, their words, their questions.' },
+    { age: 10, title: 'Our memories of you as a child', hint: 'The stories they are too young to remember.' },
+    { age: 13, title: 'Advice for your teenage years', hint: 'What you wish someone had told you at thirteen.' },
+    { age: 18, title: 'A letter for your adulthood', hint: 'Freedom, mistakes, and what home will always mean.' },
+    { age: 21, title: 'Our dreams for your future', hint: 'What you hope for them, and what you hope they hope for.' },
+    { age: 25, title: 'Life advice from your parents', hint: 'Money, work, love, friends. The things that actually matter.' },
+    { age: 30, title: 'A special message from your parents', hint: 'Who you imagine they have become.' },
+    { age: 40, title: 'Memories of your childhood', hint: 'The details only a parent remembers.' },
+    { age: 50, title: 'Your lifetime story', hint: 'Look back with them on the whole journey.' }
+  ];
+
+  /* occasion gifts: each becomes a small book of seven sections the recipient opens like a present */
+  const GIFT_TEMPLATES = [
+    { id: 'life-journey', name: 'Life journey', occasion: 'Birthday', title: '{name}’s Life Journey', greeting: 'Happy birthday, {first}. This is your story so far, and the letters still waiting for you.', accent: '#8e2b3b', storyHint: 'How they came into your life, and who they are becoming.' },
+    { id: 'welcome', name: 'Welcome to the world', occasion: 'Newborn or naming ceremony', title: 'Welcome to the World, {first}', greeting: 'We waited so long for you. Here is the world you were born into, and everything we want you to know as you grow.', accent: '#4d6380', storyHint: 'The day they arrived, the name you chose and why.' },
+    { id: 'love-story', name: 'Our love story', occasion: 'Wedding or engagement', title: 'Our Love Story', greeting: 'From the first time we met to forever. This is us.', accent: '#6b2d56', storyHint: 'How you met, the proposal, the day you knew.' },
+    { id: 'anniversary', name: 'Forever together', occasion: 'Wedding anniversary', title: 'Forever Together', greeting: 'Every year with you is my favourite chapter.', accent: '#9c7630', storyHint: 'The years together, the hard ones and the best ones.' },
+    { id: 'reasons', name: 'Reasons I love you', occasion: 'Valentine’s Day', title: 'Reasons I Love You', greeting: 'I started counting and could not stop.', accent: '#b03a54', storyHint: 'Write the reasons as special moments. Hide a few as surprises.' },
+    { id: 'home', name: 'Our new home story', occasion: 'Housewarming', title: 'Our New Home Story', greeting: 'From a dream on paper to the door we just unlocked.', accent: '#3f7a55', storyHint: 'The search, the sacrifices, the first night in the new house.' },
+    { id: 'graduation', name: 'My achievement journey', occasion: 'Graduation', title: '{first}’s Achievement Journey', greeting: 'You did it. Here is the road that brought you here.', accent: '#2f5f8a', storyHint: 'The late nights, the failures and the wins on the way.' },
+    { id: 'parents', name: 'Our greatest blessing', occasion: 'A parent’s birthday', title: 'Our Greatest Blessing', greeting: 'Everything we are, we learned from you.', accent: '#9c7630', storyHint: 'What they gave up for you, and what you saw.' },
+    { id: 'mother', name: 'A letter to Mom', occasion: 'Mother’s Day', title: 'A Letter to Amma', greeting: 'For every meal, every prayer, and every time you waited up.', accent: '#b0566d', storyHint: 'The things you never said out loud.' },
+    { id: 'father', name: 'A letter to Dad', occasion: 'Father’s Day', title: 'A Letter to Achan', greeting: 'For the quiet sacrifices nobody saw.', accent: '#4d6380', storyHint: 'What he taught you without saying a word.' },
+    { id: 'friendship', name: 'Our friendship story', occasion: 'Friendship', title: 'Our Friendship Story', greeting: 'Some people become family. You did.', accent: '#2f6f73', storyHint: 'How you met, the trips, the fights, the inside jokes.' },
+    { id: 'retirement', name: 'A lifetime of achievements', occasion: 'Retirement', title: 'A Lifetime of Achievements', greeting: 'Decades of work, and everyone you lifted along the way.', accent: '#5b4b8a', storyHint: 'The career, the people, the proudest days.' },
+    { id: 'farewell', name: 'Memories we shared', occasion: 'Farewell', title: 'Memories We Shared', greeting: 'Wherever you go next, you take a piece of us with you.', accent: '#646b78', storyHint: 'The years together and what you will miss.' },
+    { id: 'legacy', name: 'Our family legacy', occasion: 'Family reunion', title: 'Our Family Legacy', greeting: 'Where we come from, and who we are together.', accent: '#6b2d56', storyHint: 'The roots, the elders, the traditions.' },
+    { id: 'baby-shower', name: 'Waiting for you', occasion: 'Baby shower', title: 'Waiting for You', greeting: 'You are not here yet, and we already love you.', accent: '#4d8a9c', storyHint: 'The wait, the hopes, the names you considered.' },
+    { id: 'business', name: 'Our business journey', occasion: 'Business anniversary', title: 'Our Business Journey', greeting: 'From one idea to everyone it feeds today.', accent: '#7a5a2e', storyHint: 'The first customer, the near-failures, the team.' },
+    { id: 'pet', name: 'My pet’s life story', occasion: 'Pet birthday or memorial', title: '{first}’s Life Story', greeting: 'The best friend who never needed words.', accent: '#8a6d3b', storyHint: 'The day they came home and every silly habit since.' }
+  ];
+
   const today = new Date();
   const iso = d => d.toISOString().slice(0, 10);
   const addYears = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setFullYear(d.getFullYear() + n); return iso(d); };
@@ -207,7 +243,70 @@
     await L({ to: 'all', title: 'For the whole family, New Year 2030', unlock: { type: 'date', date: '2030-01-01' } }, {
       body: 'To all of you,\n\nA new decade. Sit together tonight and each say one thing you are grateful for. I will be listening from wherever I am.\n\nRaghav', media: []
     });
+
+    /* a lifetime of letters for Diya, written by her grandfather */
+    const at = d => new Date(d + 'T10:00:00').getTime();
+    await L({ to: 'p_diya', title: 'What we love about you', unlock: { type: 'age', age: 5 }, sealedAt: at('2014-03-01'), openedAt: at('2019-02-11') }, {
+      body: 'Diya kutty,\n\nYou are five. You call me "Appooppa-ji" because you heard your cousin say it. You think the moon follows our car. You give every stray dog a name.\n\nNever stop naming the dogs.\n\nAppooppan', media: []
+    });
+    await L({ to: 'p_diya', title: 'Our memories of you as a child', unlock: { type: 'age', age: 10 }, sealedAt: at('2014-03-01'), openedAt: at('2024-02-11') }, {
+      body: 'Diya,\n\nYou will not remember this, but at two you fell asleep on my chest in the workshop office while the lathes were running. Fourteen men tiptoed around you all afternoon.\n\nAppooppan', media: [img('steps')]
+    });
+    await L({ to: 'p_diya', title: 'Advice for your teenage years', unlock: { type: 'age', age: 13 }, sealedAt: at('2014-03-01') }, {
+      body: 'Diya,\n\nYou will feel that nobody understands you. Your grandmother will. Try her first.\n\nAppooppan', media: []
+    });
+    await L({ to: 'p_diya', title: 'A letter for your adulthood', unlock: { type: 'age', age: 18 }, sealedAt: at('2014-03-01') }, {
+      body: 'Diya,\n\nEighteen. The world is yours. Come home for Onam anyway.\n\nAppooppan', media: []
+    });
+
+    /* occasion gifts */
+    const ev = t => (events.find(e => e.title.startsWith(t)) || {}).id;
+    await Store.put('gifts', {
+      id: 'g_anniv', template: 'anniversary', title: 'Forever Together: 44 Years', to: 'p_lakshmi', from: 'Raghav', date: '2026-02-04',
+      greeting: 'Lakshmi, forty-four years ago you said yes to a man who proposed with a weather report. This is everything since.',
+      story: 'You married a steel-plant engineer with ₹850 a month and a borrowed car. You followed me to Bhilai’s heat, put your bangles on the table when the plant closed, and did the workshop’s books at midnight for eight years.\n\nEverything good in this family started with you saying yes.',
+      milestones: [
+        { date: '1981-12-18', title: 'The proposal at Marine Drive', text: 'You laughed so hard a fisherman turned around.' },
+        { date: '1982-02-04', title: 'Our wedding at Guruvayur', text: 'Your grandmother told me you were braver than me.' },
+        { date: '1991-08-30', title: 'The year we nearly lost everything', text: 'You never once said "I told you so".' },
+        { date: '2008-11-20', title: 'We became grandparents', text: 'You cried more than Arjun did.' }
+      ],
+      memoryIds: [ev('I proposed'), ev('Our wedding'), ev('Arjun was born'), ev('Started Menon')].filter(Boolean),
+      photos: [img('wedding'), img('family'), img('birthday')],
+      messages: [
+        { from: 'Arjun', text: 'Amma, you are the reason Achan never gave up. Happy anniversary to the real boss of Menon Engineering.' },
+        { from: 'Meera', text: 'Thank you for showing me what a partnership looks like. I hope I find half of what you two have.' },
+        { from: 'Aarav', text: 'Ammamma, please teach me the fish curry before Diya steals the notebook.' }
+      ],
+      moments: [
+        { title: 'Her sadya, 1982', text: 'People still talk about the payasam at our wedding.', surprise: false },
+        { title: 'The bangles', text: 'You never asked for them back. They are in the bank locker. They are yours again.', surprise: true },
+        { title: 'One more thing', text: 'I have booked the houseboat in Alleppey for our 45th. The same one from 1983. Pack the camera.', surprise: true }
+      ],
+      createdAt: Date.now()
+    });
+    await Store.put('gifts', {
+      id: 'g_diya', template: 'life-journey', title: 'Diya’s Life Journey', to: 'p_diya', from: 'Appooppan', date: '2026-02-11',
+      greeting: 'Happy 12th birthday, Diya. Here is your story so far, and the letters that will find you as you grow.',
+      story: 'You were born on a cold February morning in Bengaluru, the second grandchild and the first girl in three generations. Your grandmother had the gold anklets ready for months.\n\nThis book will keep growing with you. Some chapters are open now. The rest are sealed until the right birthday.',
+      milestones: [
+        { date: '2014-02-11', title: 'You were born', text: 'Two weeks early, and in a hurry ever since.' },
+        { date: '2018-03-14', title: 'You made the balloons for my 60th', text: 'Forty balloons. You blew up eleven and fell asleep.' },
+        { date: '2024-06-03', title: 'First day of middle school', text: 'You told your father not to walk you to the gate.' }
+      ],
+      memoryIds: [ev('My 60th')].filter(Boolean),
+      photos: [img('birthday'), img('steps')],
+      messages: [
+        { from: 'Ammamma', text: 'My molu, the recipe notebook is waiting for you. Page 14 first.' },
+        { from: 'Aarav chettan', text: 'You are still not allowed to touch my cricket bat. Happy birthday.' }
+      ],
+      moments: [
+        { title: 'Your first word', text: 'It was "dog". Not Amma, not Achan. Dog.', surprise: false },
+        { title: 'A secret', text: 'Your name was almost Devika. Your grandmother won the argument.', surprise: true }
+      ],
+      createdAt: Date.now() - 1000
+    });
   }
 
-  window.HeirloomData = { CATEGORIES, CHAPTERS, MOODS, PROMPTS, seedDemo, addYears };
+  window.HeirloomData = { CATEGORIES, CHAPTERS, MOODS, PROMPTS, LADDER, GIFT_TEMPLATES, seedDemo, addYears };
 })();

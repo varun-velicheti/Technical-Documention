@@ -1,13 +1,13 @@
 /* Heirloom app: views, composer, recorder, life graph, sealed letters, heir view, life book. */
 (function () {
-  const { CATEGORIES, CHAPTERS, MOODS, PROMPTS, seedDemo, addYears } = window.HeirloomData;
+  const { CATEGORIES, CHAPTERS, MOODS, PROMPTS, LADDER, GIFT_TEMPLATES, seedDemo, addYears } = window.HeirloomData;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const FRAMED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
   const todayISO = () => new Date().toISOString().slice(0, 10);
 
-  const S = { profile: null, settings: {}, people: [], events: [], heirlooms: [], letters: [], viewAs: null, filters: { q: '', cats: new Set(), person: '' } };
+  const S = { profile: null, settings: {}, people: [], events: [], heirlooms: [], letters: [], gifts: [], viewAs: null, ladderFor: null, filters: { q: '', cats: new Set(), person: '' } };
 
   /* ---------------- icons ---------------- */
   const P = {
@@ -39,7 +39,9 @@
     print: '<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7"/>',
     back: '<path d="M15 6l-6 6 6 6"/>',
     key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>',
-    more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'
+    more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+    next: '<path d="M9 6l6 6-6 6"/>',
+    video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/>'
   };
   const icon = (n, cls = 'icon') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;
   const LOGO = `<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="var(--plum)"/><path d="M16 7c-3.5 3-5 6-5 9a5 5 0 0 0 10 0c0-3-1.5-6-5-9z" fill="none" stroke="var(--plum-ink)" stroke-width="1.6"/><path d="M16 12v13M16 17l-3-2M16 20l3-2" stroke="var(--plum-ink)" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>`;
@@ -73,6 +75,9 @@
   const moodTag = m => m > 0 ? `<span class="tag up">${'▲'.repeat(Math.min(3, m))} High</span>` : m < 0 ? `<span class="tag down">${'▼'.repeat(Math.min(3, -m))} Low</span>` : '';
   const sortEvents = arr => [...arr].sort((a, b) => a.date.localeCompare(b.date));
   const visibleEvents = () => S.viewAs ? S.events.filter(e => e.visibleTo === 'all' || (Array.isArray(e.visibleTo) && e.visibleTo.includes(S.viewAs))) : S.events;
+  const visibleGifts = () => S.viewAs ? S.gifts.filter(g => g.to === S.viewAs) : S.gifts;
+  const tmpl = id => GIFT_TEMPLATES.find(t => t.id === id) || GIFT_TEMPLATES[0];
+  const fillT = (str, p) => String(str || '').replace(/\{name\}/g, p?.name || 'You').replace(/\{first\}/g, firstName(p?.name) || 'you');
   const visibleLetters = () => S.viewAs ? S.letters.filter(l => l.to === S.viewAs || l.to === 'all') : S.letters;
 
   function unlockDate(l) {
@@ -101,16 +106,21 @@
     return { y: Math.floor(days / 365), d: days % 365, h: Math.floor((ms % 864e5) / 36e5) };
   }
 
-  async function mediaImg(ref, alt = '') {
-    const u = await Store.mediaUrl(ref);
-    return u ? `<img src="${esc(u)}" alt="${esc(alt)}" loading="lazy">` : '';
+  const mediaTag = (info, alt, controls) => info.kind === 'video'
+    ? `<video src="${esc(info.url)}" ${controls ? 'controls' : 'muted'} playsinline preload="metadata" aria-label="${esc(alt || 'Video')}"></video>`
+    : `<img src="${esc(info.url)}" alt="${esc(alt)}" loading="lazy">`;
+  async function mediaImg(ref, alt = '', controls = false) {
+    const info = await Store.mediaInfo(ref);
+    return info.url ? mediaTag(info, alt, controls) : '';
   }
   async function hydrateMedia(root) {
     for (const el of $$('[data-media]', root)) {
-      const u = await Store.mediaUrl(el.dataset.media);
-      if (!u) continue;
-      if (el.tagName === 'AUDIO') el.src = u;
-      else el.insertAdjacentHTML('afterbegin', `<img src="${esc(u)}" alt="${esc(el.dataset.alt || '')}" loading="lazy">`);
+      const info = await Store.mediaInfo(el.dataset.media);
+      if (!info.url) continue;
+      if (el.tagName === 'AUDIO') { el.src = info.url; continue; }
+      const controls = el.classList.contains('g') || el.classList.contains('detail-hero') || el.hasAttribute('data-controls');
+      el.insertAdjacentHTML('afterbegin', mediaTag(info, el.dataset.alt || '', controls));
+      if (info.kind === 'video' && !controls) el.insertAdjacentHTML('beforeend', `<span class="vid-badge">${icon('video')}</span>`);
     }
   }
 
@@ -129,6 +139,7 @@
     S.people = await Store.all('people');
     S.events = sortEvents(await Store.all('events'));
     S.heirlooms = await Store.all('heirlooms');
+    S.gifts = (await Store.all('gifts')).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     S.letters = (await Store.all('letters')).sort((a, b) => (unlockDate(a) || '9999').localeCompare(unlockDate(b) || '9999'));
     applyTheme();
   }
@@ -144,8 +155,9 @@
     { id: 'timeline', label: 'Life timeline', short: 'Timeline', icon: 'timeline' },
     { id: 'life', label: 'Ups & downs', icon: 'graph' },
     { id: 'heirlooms', label: 'Heirlooms', icon: 'object' },
-    { id: 'letters', label: 'Sealed letters', short: 'Letters', icon: 'letter' },
     { id: 'prompts', label: 'Story prompts', icon: 'prompt' },
+    { id: 'letters', label: 'Sealed letters', short: 'Letters', icon: 'letter' },
+    { id: 'gifts', label: 'Gifts', icon: 'gift' },
     { id: 'family', label: 'Family & heirs', icon: 'family' },
     { id: 'book', label: 'Life book', icon: 'book' },
     { id: 'vault', label: 'Vault & privacy', icon: 'vault' }
@@ -155,12 +167,12 @@
 
   function renderChrome() {
     const r = route();
-    const counts = { timeline: visibleEvents().length, heirlooms: S.heirlooms.length, letters: visibleLetters().length };
-    $('#nav').innerHTML = ROUTES.map((x, i) => `${i === 1 ? '<div class="eyebrow group">Your story</div>' : ''}${i === 6 ? '<div class="eyebrow group">Hand it down</div>' : ''}
+    const counts = { timeline: visibleEvents().length, heirlooms: S.heirlooms.length, letters: visibleLetters().length, gifts: visibleGifts().length };
+    $('#nav').innerHTML = ROUTES.map((x, i) => `${i === 1 ? '<div class="eyebrow group">Your story</div>' : ''}${i === 5 ? '<div class="eyebrow group">Hand it down</div>' : ''}
       <a href="#${x.id}" ${x.id === r ? 'aria-current="page"' : ''}>${icon(x.icon)}<span>${x.label}</span>${counts[x.id] != null ? `<span class="count">${counts[x.id]}</span>` : ''}</a>`).join('');
-    const mob = ['home', 'timeline', 'heirlooms', 'letters', 'more'];
+    const mob = ['home', 'timeline', 'letters', 'gifts', 'more'];
     $('#mobile-bar').innerHTML = mob.map(id => {
-      if (id === 'more') return `<a href="#family" ${['family', 'life', 'prompts', 'book', 'vault'].includes(r) ? 'aria-current="page"' : ''}>${icon('more')}<span>More</span></a>`;
+      if (id === 'more') return `<a href="#family" ${['family', 'life', 'prompts', 'heirlooms', 'book', 'vault'].includes(r) ? 'aria-current="page"' : ''}>${icon('more')}<span>More</span></a>`;
       const x = ROUTES.find(y => y.id === id);
       return `<a href="#${id}" ${id === r ? 'aria-current="page"' : ''}>${icon(x.icon)}<span>${x.short || x.label}</span></a>`;
     }).join('');
@@ -260,6 +272,11 @@
         ${next ? (() => { const u = untilParts(unlockDate(next)); return `<div class="card"><div class="sec-head"><h3>Next letter to open</h3><a href="#letters">All letters →</a></div>
           <p><b>${esc(next.title)}</b></p><p class="muted" style="font-size:.86rem;margin-bottom:14px">For ${esc(next.to === 'all' ? 'the whole family' : person(next.to)?.name)} · ${esc(fmtDate(unlockDate(next)))}</p>
           <div class="countdown">${u ? `<div><b>${u.y}</b><span>years</span></div><div><b>${u.d}</b><span>days</span></div><div><b>${u.h}</b><span>hours</span></div>` : ''}</div></div>`; })() : ''}
+        ${(() => {
+          const gs = visibleGifts();
+          if (S.viewAs) return gs.length ? `<div class="card" style="border-color:${esc(tmpl(gs[0].template).accent)}"><span class="eyebrow">A gift for you</span><h3 style="margin:6px 0 4px">${esc(gs[0].title)}</h3><p class="muted" style="font-size:.88rem">From ${esc(gs[0].from)}</p><button class="btn primary" style="margin-top:12px" data-act="open-gift" data-id="${gs[0].id}">${icon('gift')} Open your gift</button></div>` : '';
+          return `<div class="card"><div class="sec-head"><h3>Gift a story</h3><a href="#gifts">${gs.length ? gs.length + ' made' : 'Templates'} →</a></div><p class="muted" style="font-size:.88rem;margin-bottom:12px">Turn memories, photos and sealed letters into a gift for a birthday, wedding or anniversary.</p><div class="chips">${['life-journey', 'anniversary', 'welcome', 'graduation'].map(id => `<button class="chip" data-act="new-gift" data-tmpl="${id}"><span class="dot" style="background:${esc(tmpl(id).accent)}"></span>${esc(tmpl(id).name)}</button>`).join('')}</div></div>`;
+        })()}
         <div class="card"><div class="sec-head"><h3>Chapters of ${S.viewAs ? 'this' : 'your'} life</h3></div>
           <div class="chapters">${counts.map(x => `<div class="chapter-row"><span>${esc(x.c.name)}</span><span class="bar"><i style="width:${(x.n / maxN) * 100}%"></i></span><span class="mono muted" style="text-align:right">${x.n}</span></div>`).join('')}</div>
           ${S.viewAs ? '' : `<p class="muted" style="font-size:.82rem;margin-top:12px">Thin chapters are the ones your family knows least about. The weekly question leans toward them.</p>`}
@@ -408,6 +425,8 @@
     return `
     <header class="page-head"><div><span class="eyebrow">Messages across time</span><h1>Sealed letters</h1><p class="lede">Write it now, and it opens later: on a date, on a birthday, or on a life moment that a trusted keeper confirms. Once sealed, a letter is encrypted and stays closed until its day.</p></div>
       ${S.viewAs ? '' : `<div class="toolbar"><button class="btn primary" data-act="new-letter">${icon('plus')} Write a letter</button></div>`}</header>
+    ${ladderBlock()}
+    <div class="sec-head" style="margin:0"><h2>All letters</h2></div>
     ${list.length ? `<div class="envelopes">${list.map(l => {
       const open = isUnlocked(l);
       const to = l.to === 'all' ? 'The whole family' : person(l.to)?.name || 'Someone';
@@ -531,13 +550,17 @@
       gal.innerHTML = '';
       for (const [i, r] of refs.entries()) {
         const d = document.createElement('div'); d.className = 'g';
-        d.innerHTML = (await mediaImg(r)) + `<button type="button" aria-label="Remove photo">${icon('x')}</button>`;
+        d.innerHTML = (await mediaImg(r, '', false)) + `<button type="button" aria-label="Remove">${icon('x')}</button>`;
         d.querySelector('button').onclick = () => { refs.splice(i, 1); draw(); };
         gal.appendChild(d);
       }
     };
     const add = async files => {
       for (const f of files) {
+        if (f.type.startsWith('video/')) {
+          if (f.size > 300 * 1048576) { toast(`${f.name} is over 300 MB. Trim it or use a shorter clip.`); continue; }
+          refs.push(await Store.putBlob(f)); continue;
+        }
         if (!f.type.startsWith('image/')) continue;
         const b = await downscale(f);
         refs.push(await Store.putBlob(b));
@@ -567,10 +590,11 @@
       img.src = u;
     });
   }
-  const photoField = label => `<div class="field"><span>${label}</span><div class="gallery"></div><div class="drop" role="button" tabindex="0">${icon('image')}<b>Add photos</b><span>Drop images here or choose from your device. Scans of old prints work well.</span></div><input type="file" accept="image/*" multiple hidden></div>`;
+  const photoField = label => `<div class="field"><span>${label}</span><div class="gallery"></div><div class="drop" role="button" tabindex="0">${icon('image')}<b>Add photos or videos</b><span>Drop files here or choose from your device. Scans of old prints and short video messages both work.</span></div><input type="file" accept="image/*,video/*" multiple hidden></div>`;
 
   /* voice: record with the microphone, transcribe live where the browser can, or upload a file */
-  const recorderField = (label, hint) => `<div class="field rec-field"><span>${label}</span><div class="recorder"><button type="button" class="btn" data-rec>${icon('mic')} Record</button><span class="rec-state muted" style="font-size:.85rem">${hint}</span><audio controls hidden></audio><label class="btn sm ghost">${icon('upload')} Upload audio<input type="file" accept="audio/*" hidden></label><button type="button" class="btn sm ghost danger" data-rec-del hidden>${icon('trash')}</button></div></div>`;
+  const LANGS = [['en-IN', 'English'], ['hi-IN', 'हिन्दी Hindi'], ['te-IN', 'తెలుగు Telugu'], ['ta-IN', 'தமிழ் Tamil'], ['ml-IN', 'മലയാളം Malayalam'], ['kn-IN', 'ಕನ್ನಡ Kannada'], ['mr-IN', 'मराठी Marathi'], ['bn-IN', 'বাংলা Bengali'], ['gu-IN', 'ગુજરાતી Gujarati'], ['en-US', 'English (US)'], ['en-GB', 'English (UK)']];
+  const recorderField = (label, hint) => `<div class="field rec-field"><span>${label}</span><div class="recorder"><button type="button" class="btn" data-rec>${icon('mic')} Record</button><span class="rec-state muted" style="font-size:.85rem">${hint}</span><audio controls hidden></audio><select class="input rec-lang" aria-label="Language you will speak" style="width:auto;padding:6px 10px;font-size:.8rem;border-radius:999px" hidden>${LANGS.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select><label class="btn sm ghost">${icon('upload')} Upload audio<input type="file" accept="audio/*" hidden></label><button type="button" class="btn sm ghost danger" data-rec-del hidden>${icon('trash')}</button></div></div>`;
   function mountRecorder(root, state, transcribeInto) {
     const btn = $('[data-rec]', root), st = $('.rec-state', root), au = $('audio', root), up = $('input[type=file]', root), del = $('[data-rec-del]', root);
     let rec = null, chunks = [], stream = null, sr = null, t0 = 0, timer = null, done = Promise.resolve();
@@ -579,6 +603,13 @@
       else { au.hidden = true; del.hidden = true; st.hidden = false; }
     };
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const langSel = $('.rec-lang', root);
+    if (langSel && SR && transcribeInto) {
+      langSel.hidden = false;
+      let saved = null; try { saved = localStorage.getItem('heirloom-lang'); } catch (e) {}
+      langSel.value = saved || (LANGS.some(l => l[0] === navigator.language) ? navigator.language : 'en-IN');
+      langSel.onchange = () => { try { localStorage.setItem('heirloom-lang', langSel.value); } catch (e) {} };
+    }
     const stopAll = () => { try { rec && rec.state !== 'inactive' && rec.stop(); } catch (e) {} try { sr && sr.stop(); } catch (e) {} clearInterval(timer); return done; };
     btn.onclick = async () => {
       if (rec && rec.state === 'recording') { stopAll(); return; }
@@ -606,7 +637,7 @@
       timer = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); st.innerHTML = `<span class="rec-dot" style="display:inline-block;margin-right:6px"></span>Recording ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}${SR && transcribeInto ? ' · writing down what you say' : ''}`; }, 250);
       if (SR && transcribeInto) {
         try {
-          sr = new SR(); sr.continuous = true; sr.interimResults = false; sr.lang = navigator.language || 'en-IN';
+          sr = new SR(); sr.continuous = true; sr.interimResults = false; sr.lang = (langSel && langSel.value) || navigator.language || 'en-IN';
           sr.onresult = ev => {
             let txt = '';
             for (let i = ev.resultIndex; i < ev.results.length; i++) if (ev.results[i].isFinal) txt += ev.results[i][0].transcript;
@@ -643,7 +674,7 @@
         <div class="field mood"><span>How did it feel at the time?</span><input id="m-mood" type="range" min="-3" max="3" step="1" value="${e.mood || 0}" aria-describedby="m-mood-read"><div class="mood-scale"><span>Hardest</span><span>Ordinary</span><span>Best</span></div><span id="m-mood-read" class="mood-read"></span></div>
       </div>
       <label class="field" id="m-lesson-wrap"><span>What did it teach you?</span><input id="m-lesson" value="${esc(e.lesson || '')}" placeholder="One sentence your grandchildren could carry with them"><small>Hard memories with a lesson appear on the Ups & downs page.</small></label>
-      ${photoField('Photos')}
+      ${photoField('Photos and videos')}
       ${opts.voiceFirst ? '' : recorderField('Your voice', 'Record yourself telling this story. Hearing your voice matters more than perfect words.')}
       <div class="grid2">
         <div class="field"><span>Who is in this memory</span><div class="chips" id="m-people">${S.people.map(p => `<span class="chip" role="button" tabindex="0" data-pid="${p.id}" aria-pressed="${e.people.includes(p.id)}">${avatar(p, 'xs')}${esc(firstName(p.name))}</span>`).join('') || '<small>Add family on the Family page to tag them.</small>'}</div></div>
@@ -747,8 +778,8 @@
   }
 
   /* ---------------- letters ---------------- */
-  function letterComposer(existing, draftPayload) {
-    const l = existing ? JSON.parse(JSON.stringify(existing)) : { id: Store.uid('lt'), to: S.people[0]?.id || 'all', title: '', unlock: { type: 'age', age: 18 }, status: 'draft' };
+  function letterComposer(existing, draftPayload, pre = {}) {
+    const l = existing ? JSON.parse(JSON.stringify(existing)) : { id: Store.uid('lt'), to: pre.to || S.people[0]?.id || 'all', title: pre.title || '', unlock: { type: 'age', age: pre.age || 18 }, status: 'draft' };
     const pay = draftPayload || { body: '', media: [], audio: null };
     const state = { audio: pay.audio };
     const m = modal({
@@ -758,7 +789,7 @@
         <label class="field"><span>On the envelope</span><input id="l-title" value="${esc(l.title)}" placeholder="For your wedding day"></label></div>
         <div class="field"><span>When can it be opened?</span><div class="chips" id="l-type">${[['age', 'On a birthday'], ['date', 'On a date'], ['milestone', 'At a life moment']].map(([v, t]) => `<span class="chip" role="button" tabindex="0" data-type="${v}" aria-pressed="${l.unlock.type === v}">${t}</span>`).join('')}</div></div>
         <div id="l-when"></div>
-        <label class="field"><span>Your letter</span><textarea id="l-body" class="story" style="min-height:260px" placeholder="My dear…">${esc(pay.body)}</textarea></label>
+        <label class="field"><span>Your letter</span><textarea id="l-body" class="story" style="min-height:260px" placeholder="${esc(pre.hint ? pre.hint + ' ' : '')}My dear…">${esc(pay.body)}</textarea></label>
         ${photoField('Enclose photos')}
         ${recorderField('Enclose a voice message', 'Say it in your own voice. They will hear it when the seal breaks.')}
         <p class="muted" style="font-size:.85rem">${icon('lock')} Once you seal it, the letter is encrypted and cannot be read or changed until it opens. You can save it as a draft first.</p>`,
@@ -865,6 +896,182 @@
     }
   }
 
+  /* ---------------- a lifetime of letters ---------------- */
+  function ladderPeople() {
+    return S.viewAs ? [person(S.viewAs)].filter(Boolean) : S.people.filter(p => p.born);
+  }
+  function ladderBlock() {
+    const ppl = ladderPeople();
+    if (!ppl.length) return '';
+    if (!S.ladderFor || !ppl.some(p => p.id === S.ladderFor)) {
+      const ranked = ppl.map(p => ({ p, n: S.letters.filter(l => l.to === p.id && l.unlock.type === 'age').length })).sort((a, b) => b.n - a.n || (b.p.born || '').localeCompare(a.p.born || ''));
+      S.ladderFor = ranked[0].p.id;
+    }
+    const p = person(S.ladderFor);
+    const now = ageAt(p.born, todayISO());
+    const ageLetters = S.letters.filter(l => l.to === p.id && l.unlock.type === 'age');
+    const ages = [...new Set([...LADDER.map(x => x.age), ...ageLetters.map(l => l.unlock.age)])].sort((a, b) => a - b);
+    const nodes = ages.map(age => {
+      const l = ageLetters.find(x => x.unlock.age === age);
+      const preset = LADDER.find(x => x.age === age);
+      const d = addYears(p.born, age);
+      let st = 'empty', label = S.viewAs ? 'Not written' : 'Write it';
+      if (l) {
+        if (l.status === 'draft') { st = 'draft'; label = 'Draft'; }
+        else if (isUnlocked(l)) { st = l.openedAt ? 'opened' : 'ready'; label = l.openedAt ? 'Opened' : 'Ready to open'; }
+        else { st = 'sealed'; label = 'Sealed'; }
+      } else if (now != null && age <= now) { st = 'past'; label = S.viewAs ? 'Not written' : 'Already passed'; }
+      if (S.viewAs && !l) return '';
+      const act = l ? `data-act="open-letter" data-id="${l.id}"` : st === 'past' ? 'disabled' : `data-act="ladder-write" data-age="${age}"`;
+      return `<button class="rung ${st}" ${act}><span class="rung-age">${age}</span><b>${esc(l ? l.title : preset ? preset.title : 'A letter')}</b><small class="mono">${esc(fmtDate(d))}</small><span class="rung-st">${st === 'sealed' ? icon('lock') : ''}${label}</span></button>`;
+    }).join('');
+    return `<section class="card ladder-card">
+      <div class="sec-head" style="flex-wrap:wrap;align-items:flex-end"><div><span class="eyebrow">A lifetime of letters</span><h2 style="margin-top:4px">${S.viewAs ? 'Waiting for you, birthday by birthday' : 'Write them today. They open one birthday at a time.'}</h2></div>
+      ${S.viewAs ? '' : `<label class="field" style="min-width:200px"><span class="sr-only">Letters for</span><select id="ladder-for">${ppl.map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>For ${esc(x.name)}</option>`).join('')}</select></label>`}</div>
+      <p class="muted" style="font-size:.88rem;margin-bottom:14px">${esc(firstName(p.name))} is ${now == null || now < 0 ? 'not born yet' : now + ' now'}. ${S.viewAs ? '' : 'Pick a birthday, from the first to the fiftieth, and write what you want them to read that day. A new parent can write the whole ladder for a newborn.'}</p>
+      ${nodes ? `<div class="ladder"><div class="ladder-rungs">${nodes}</div></div>` : '<p class="muted">No birthday letters yet.</p>'}
+    </section>`;
+  }
+  AFTER.letters = root => {
+    const sel = $('#ladder-for', root);
+    if (sel) sel.onchange = () => { S.ladderFor = sel.value; render(); };
+  };
+
+  /* ---------------- gifts ---------------- */
+  VIEWS.gifts = async () => {
+    const gs = visibleGifts();
+    const surprises = g => (g.moments || []).filter(m => m.surprise).length;
+    return `
+    <header class="page-head"><div><span class="eyebrow">For a birthday, a wedding, a new home</span><h1>Gifts</h1><p class="lede">Turn your memories, photos, voice and sealed letters into a gift someone opens like a present. Each gift has seven parts: a welcome, your story, milestones, a gallery, messages from the family, future chapters that unlock later, and a few surprises.</p></div></header>
+    ${gs.length ? `<div class="objects">${gs.map(g => { const t = tmpl(g.template); const p = person(g.to); return `<button class="obj" data-act="open-gift" data-id="${g.id}" style="border-top:4px solid ${esc(t.accent)}">
+      <div class="ph" ${g.photos?.[0] ? `data-media="${esc(g.photos[0])}" data-alt="${esc(g.title)}"` : ''}>${g.photos?.[0] ? '' : `<div class="monogram"><span>${esc(g.title[0])}</span></div>`}<span class="museum-tag">${esc(t.occasion)}</span></div>
+      <div class="body"><h3>${esc(g.title)}</h3><p class="muted" style="font-size:.88rem">For ${esc(p?.name || 'someone')} · from ${esc(g.from)}${g.date ? ' · ' + esc(fmtDate(g.date)) : ''}</p>
+      <div class="to">${icon('gift')} ${[g.milestones?.length ? g.milestones.length + ' milestones' : '', g.messages?.length ? g.messages.length + ' messages' : '', surprises(g) ? surprises(g) + (surprises(g) === 1 ? ' surprise' : ' surprises') : ''].filter(Boolean).join(' · ') || 'Open it'}</div></div></button>`; }).join('')}</div>` : `<div class="empty">${S.viewAs ? 'No gifts for you yet.' : 'No gifts yet. Pick a template below.'}</div>`}
+    ${S.viewAs ? '' : `<section><div class="sec-head"><h2>Start from a template</h2><span class="muted" style="font-size:.85rem">${GIFT_TEMPLATES.length} occasions</span></div>
+      <div class="templates">${GIFT_TEMPLATES.map(t => `<button class="tmpl" data-act="new-gift" data-tmpl="${t.id}" style="--g:${esc(t.accent)}"><span class="eyebrow">${esc(t.occasion)}</span><b>${esc(t.name)}</b><small>${esc(t.storyHint)}</small></button>`).join('')}</div></section>`}`;
+  };
+
+  function repeater(id, rows, rowHtml, addLabel) {
+    return `<div class="rep" id="${id}"><div class="rep-rows">${rows.map(rowHtml).join('')}</div><button type="button" class="btn sm" data-rep-add="${id}">${icon('plus')} ${addLabel}</button></div>`;
+  }
+  const delBtn = `<button type="button" class="btn sm ghost" data-rep-del aria-label="Remove">${icon('x')}</button>`;
+  const msRow = m => `<div class="rep-row"><div class="rep-fields ms"><input class="input" type="date" data-k="date" value="${esc(m.date || '')}" aria-label="Date"><input class="input" data-k="title" value="${esc(m.title || '')}" placeholder="What happened" aria-label="Milestone"><input class="input" data-k="text" value="${esc(m.text || '')}" placeholder="A line about it" aria-label="Note"></div>${delBtn}</div>`;
+  const msgRow = m => `<div class="rep-row"><div class="rep-fields msg"><input class="input" data-k="from" value="${esc(m.from || '')}" placeholder="From" aria-label="From"><input class="input" data-k="text" value="${esc(m.text || '')}" placeholder="Their message" aria-label="Message"></div>${delBtn}</div>`;
+  const momRow = m => `<div class="rep-row"><div class="rep-fields mom"><input class="input" data-k="title" value="${esc(m.title || '')}" placeholder="Title" aria-label="Moment title"><input class="input" data-k="text" value="${esc(m.text || '')}" placeholder="The moment, or the surprise" aria-label="Moment"><label class="check" style="align-items:center;font-size:.82rem;white-space:nowrap"><input type="checkbox" data-k="surprise" ${m.surprise ? 'checked' : ''}> Hide as a surprise</label></div>${delBtn}</div>`;
+  function mountRepeater(root, id, rowHtml) {
+    const box = $('#' + id, root);
+    box.addEventListener('click', e => {
+      if (e.target.closest('[data-rep-add]')) { $('.rep-rows', box).insertAdjacentHTML('beforeend', rowHtml({})); $('.rep-rows .rep-row:last-child input', box)?.focus(); }
+      const d = e.target.closest('[data-rep-del]'); if (d) d.closest('.rep-row').remove();
+    });
+    return () => $$('.rep-row', box).map(r => Object.fromEntries($$('[data-k]', r).map(i => [i.dataset.k, i.type === 'checkbox' ? i.checked : i.value.trim()]))).filter(o => o.title || o.text);
+  }
+
+  function giftComposer(existing, templateId) {
+    const t0 = tmpl(existing ? existing.template : templateId);
+    const firstTo = S.people[0];
+    const g = existing ? JSON.parse(JSON.stringify(existing)) : { id: Store.uid('gift'), template: t0.id, title: fillT(t0.title, firstTo), to: firstTo?.id || '', from: firstName(S.profile?.name), date: '', greeting: fillT(t0.greeting, firstTo), story: '', milestones: [{}, {}], memoryIds: [], photos: [], messages: [{}], moments: [{}, { surprise: true }], createdAt: Date.now() };
+    const m = modal({
+      title: existing ? 'Edit gift' : `New gift: ${t0.name}`, wide: true,
+      body: `<div class="gift-strip" style="--g:${esc(t0.accent)}"><span class="eyebrow">${esc(t0.occasion)}</span><b>${esc(t0.name)}</b></div>
+        <div class="grid3"><label class="field"><span>For</span><select id="g-to">${S.people.map(p => `<option value="${p.id}" ${g.to === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select><small>Not listed? Add them on the Family page.</small></label>
+        <label class="field"><span>From</span><input id="g-from" value="${esc(g.from)}"></label>
+        <label class="field"><span>Occasion date</span><input id="g-date" type="date" value="${esc(g.date)}"></label></div>
+        <label class="field"><span>Title</span><input id="g-title" value="${esc(g.title)}"></label>
+        <label class="field"><span>1 · Welcome greeting</span><input id="g-greet" value="${esc(g.greeting)}"><small>The first words they see when the gift opens.</small></label>
+        <label class="field"><span>2 · Our story</span><textarea id="g-story" class="story" placeholder="${esc(t0.storyHint)}">${esc(g.story)}</textarea></label>
+        <div class="field"><span>3 · Milestones</span><small>Important dates. You can also include memories from your timeline.</small>${repeater('g-ms', g.milestones || [], msRow, 'Add a milestone')}
+          ${S.events.length ? `<details class="pick"><summary>Include memories from your timeline</summary><div class="chips" style="margin-top:10px;max-height:180px;overflow:auto">${sortEvents(S.events).map(e => `<span class="chip" role="button" tabindex="0" data-mem="${e.id}" aria-pressed="${g.memoryIds.includes(e.id)}">${esc(e.date.slice(0, 4))} · ${esc(e.title)}</span>`).join('')}</div></details>` : ''}</div>
+        ${photoField('4 · Gallery: photos and videos')}
+        <div class="field"><span>5 · Messages from loved ones</span><small>Collect a line from each relative and add it here.</small>${repeater('g-msg', g.messages || [], msgRow, 'Add a message')}</div>
+        <div class="card flat" style="background:var(--sheet-2)"><b>6 · Future chapters</b><p class="muted" style="font-size:.86rem;margin-top:4px">Filled in for you: every sealed letter written to this person appears here with a countdown to the day it opens. Write more on the Sealed letters page.</p></div>
+        <div class="field"><span>7 · Special moments and surprises</span><small>Surprises stay hidden until they tap the card.</small>${repeater('g-mom', g.moments || [], momRow, 'Add a moment')}</div>`,
+      foot: `${existing ? `<button class="btn danger" data-del>${icon('trash')} Delete</button>` : ''}<span class="sp"></span><button class="btn" data-cancel>Cancel</button><button class="btn primary" data-save>${existing ? 'Save gift' : 'Create gift'}</button>`
+    });
+    mountPhotos(m, g.photos);
+    const getMs = mountRepeater(m, 'g-ms', msRow), getMsg = mountRepeater(m, 'g-msg', msgRow), getMom = mountRepeater(m, 'g-mom', momRow);
+    $$('[data-mem]', m).forEach(c => { const tg = () => c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') !== 'true'); c.onclick = tg; c.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tg(); } }; });
+    const toSel = $('#g-to', m);
+    if (toSel && !existing) toSel.onchange = () => { const p = person(toSel.value); $('#g-title', m).value = fillT(t0.title, p); $('#g-greet', m).value = fillT(t0.greeting, p); };
+    $('[data-cancel]', m).onclick = m.close;
+    const del = $('[data-del]', m);
+    if (del) del.onclick = () => { m.close(); confirmBox('This gift will be deleted. The memories and letters in it stay.', 'Delete gift', async () => { await Store.del('gifts', g.id); await load(); render(); }); };
+    $('[data-save]', m).onclick = async () => {
+      const title = $('#g-title', m).value.trim();
+      if (!title) { toast('Give the gift a title.'); return; }
+      Object.assign(g, {
+        to: toSel.value, from: $('#g-from', m).value.trim(), date: $('#g-date', m).value, title, greeting: $('#g-greet', m).value.trim(), story: $('#g-story', m).value.trim(),
+        milestones: getMs(), messages: getMsg().filter(x => x.text), moments: getMom(), memoryIds: $$('[data-mem][aria-pressed=true]', m).map(c => c.dataset.mem), updatedAt: Date.now()
+      });
+      await Store.put('gifts', g); await load(); m.close(); toast(existing ? 'Gift saved' : 'Gift created. Open it to see what they will see.'); go('gifts');
+    };
+  }
+
+  const GIFT_SECTIONS = [['welcome', 'Welcome'], ['story', 'Our story'], ['milestones', 'Milestones'], ['gallery', 'Gallery'], ['messages', 'Messages'], ['future', 'Future chapters'], ['moments', 'Special moments']];
+  async function openGift(id) {
+    const g = S.gifts.find(x => x.id === id); if (!g) return;
+    const t = tmpl(g.template), p = person(g.to);
+    const stage = document.createElement('div');
+    stage.className = 'gift-stage';
+    stage.style.setProperty('--g', t.accent);
+    stage.setAttribute('role', 'dialog'); stage.setAttribute('aria-modal', 'true'); stage.setAttribute('aria-label', g.title);
+    stage.innerHTML = `<div class="gift-top"><span class="eyebrow">${esc(t.occasion)} · for ${esc(p?.name || '')}</span><span class="sp"></span>${S.viewAs ? '' : `<button class="btn sm" data-gedit>${icon('edit')} Edit</button>`}<button class="btn sm ghost" data-gclose aria-label="Close">${icon('x')}</button></div>
+      <div class="gift-intro"><button class="giftbox" aria-label="Open the gift"><span class="box"></span><span class="lid"></span><span class="ribbon-v"></span><span class="bow"><i></i><i></i></span></button><h2>${esc(g.title)}</h2><p class="muted">A gift from ${esc(g.from)}. Tap the box to open it.</p></div>
+      <div class="gift-body" hidden><nav class="gift-nav" aria-label="Gift sections">${GIFT_SECTIONS.map(([k, l], i) => `<button data-sec="${k}"><span class="mono">${i + 1}</span>${l}</button>`).join('')}</nav><div class="gift-main"><div class="gift-sec" id="gift-sec"></div><div class="gift-pager"><button class="btn" data-gprev>${icon('back')} Previous</button><span class="sp"></span><button class="btn primary" data-gnext>Next</button></div></div></div>`;
+    document.body.appendChild(stage);
+    document.body.style.overflow = 'hidden';
+    const close = () => { stage.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape' && !document.querySelector('.overlay')) close(); };
+    document.addEventListener('keydown', onKey);
+    $('[data-gclose]', stage).onclick = close;
+    const ed = $('[data-gedit]', stage); if (ed) ed.onclick = () => { close(); giftComposer(g); };
+    let cur = 0;
+    const show = async i => {
+      cur = Math.max(0, Math.min(GIFT_SECTIONS.length - 1, i));
+      $$('.gift-nav button', stage).forEach((b, j) => b.setAttribute('aria-current', j === cur ? 'step' : 'false'));
+      const sec = $('#gift-sec', stage);
+      sec.innerHTML = await giftSection(g, GIFT_SECTIONS[cur][0], p);
+      sec.classList.remove('in'); void sec.offsetWidth; sec.classList.add('in');
+      await hydrateMedia(sec);
+      $('[data-gprev]', stage).disabled = cur === 0;
+      $('[data-gnext]', stage).innerHTML = cur === GIFT_SECTIONS.length - 1 ? 'Close the gift' : `Next: ${GIFT_SECTIONS[cur + 1][1]} ${icon('next')}`;
+      $('.gift-main', stage).scrollTop = 0;
+      $$('.flip', sec).forEach(f => f.onclick = () => { f.classList.add('revealed'); f.setAttribute('aria-label', 'Surprise revealed'); });
+    };
+    $$('.gift-nav button', stage).forEach((b, j) => b.onclick = () => show(j));
+    $('[data-gprev]', stage).onclick = () => show(cur - 1);
+    $('[data-gnext]', stage).onclick = () => cur === GIFT_SECTIONS.length - 1 ? close() : show(cur + 1);
+    const box = $('.giftbox', stage);
+    box.onclick = () => {
+      box.classList.add('opening');
+      setTimeout(() => { $('.gift-intro', stage).hidden = true; $('.gift-body', stage).hidden = false; show(0); }, 700);
+    };
+    box.focus();
+  }
+
+  async function giftSection(g, key, p) {
+    const fn = firstName(p?.name);
+    const none = txt => `<p class="muted" style="margin-top:12px">${txt}</p>`;
+    if (key === 'welcome') return `<div class="g-welcome">${g.photos?.[0] ? `<div class="g-cover" data-media="${esc(g.photos[0])}" data-alt="${esc(g.title)}"></div>` : ''}<span class="eyebrow">${g.date ? esc(fmtDate(g.date)) : ''}</span><h1 class="g-name">${esc(g.title)}</h1><p class="g-greet">${esc(g.greeting)}</p><p class="muted">With love, ${esc(g.from)}</p></div>`;
+    if (key === 'story') {
+      const mems = (g.memoryIds || []).map(id => S.events.find(e => e.id === id)).filter(Boolean);
+      return `<span class="eyebrow">Our story</span><h2>The story behind this gift</h2><p class="detail-story" style="margin-top:14px">${esc(g.story || 'No story written yet.')}</p>${mems.length ? `<h3 style="margin:28px 0 6px">The memories behind it, in ${esc(firstName(S.profile?.name))}’s own words</h3><div class="mini-list">${mems.map(e => `<button class="mini-item" data-act="view-memory" data-id="${e.id}"><span class="th" ${e.media?.[0] ? `data-media="${esc(e.media[0])}"` : ''}></span><span><b>${esc(e.title)}</b><small>${esc(fmtDate(e.date, e.precision))}</small></span>${icon('next')}</button>`).join('')}</div>` : ''}`;
+    }
+    if (key === 'milestones') {
+      const items = [...(g.milestones || []).map(m => ({ ...m, kind: 'm' })), ...(g.memoryIds || []).map(id => S.events.find(e => e.id === id)).filter(Boolean).filter(e => !(g.milestones || []).some(m => m.date === e.date)).map(e => ({ date: e.date, title: e.title, text: '', id: e.id, kind: 'e' }))]
+        .filter(x => x.date || x.title).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      return `<span class="eyebrow">Milestones</span><h2>The important days</h2>${items.length ? `<ol class="g-ms">${items.map(x => `<li><span class="mono">${esc(x.date ? fmtDate(x.date) : '')}</span><b>${esc(x.title)}</b>${x.text ? `<p class="muted">${esc(x.text)}</p>` : ''}${x.kind === 'e' ? `<button class="btn sm ghost" style="padding-left:0;align-self:flex-start" data-act="view-memory" data-id="${x.id}">Read the full memory →</button>` : ''}</li>`).join('')}</ol>` : none('No milestones yet.')}`;
+    }
+    if (key === 'gallery') return `<span class="eyebrow">Gallery</span><h2>Photos and videos</h2>${g.photos?.length ? `<div class="gallery g-gallery" style="margin-top:16px">${g.photos.map(r => `<div class="g" data-media="${esc(r)}"></div>`).join('')}</div>` : none('No photos yet.')}`;
+    if (key === 'messages') return `<span class="eyebrow">Letters and messages</span><h2>From the people who love you</h2>${g.messages?.length ? `<div class="notes">${g.messages.map(x => `<figure class="note"><blockquote>${esc(x.text)}</blockquote><figcaption>— ${esc(x.from || 'Someone who loves you')}</figcaption></figure>`).join('')}</div>` : none('No messages yet.')}`;
+    if (key === 'future') {
+      const ls = S.letters.filter(l => (l.to === g.to || l.to === 'all') && l.status !== 'draft').sort((a, b) => (unlockDate(a) || '9999').localeCompare(unlockDate(b) || '9999'));
+      return `<span class="eyebrow">Future chapters</span><h2>Still to come, ${esc(fn)}</h2><p class="muted" style="margin-top:6px">These letters were written for you and sealed. Each one opens on its day.</p>${ls.length ? `<div class="g-future">${ls.map(l => { const open = isUnlocked(l); const d = unlockDate(l); const u = d && !open ? untilParts(d) : null; return `<button class="g-letter ${open ? 'open' : ''}" data-act="open-letter" data-id="${l.id}"><span class="g-lseal">${open ? icon('key') : icon('lock')}</span><span style="min-width:0"><b>${esc(l.title)}</b><small>${esc(unlockText(l))}</small></span><span class="mono g-lcount">${open ? (l.openedAt ? 'Opened' : 'Open now') : u ? `${u.y}y ${u.d}d` : 'Sealed'}</span></button>`; }).join('')}</div>` : none('No sealed letters for them yet. Write some on the Sealed letters page and they appear here.')}`;
+    }
+    if (key === 'moments') return `<span class="eyebrow">Special moments</span><h2>A few more things</h2>${g.moments?.length ? `<div class="moments">${g.moments.map(x => x.surprise ? `<button class="moment flip" aria-label="Reveal a surprise"><span class="face front">${icon('gift')}<b>A surprise</b><small>Tap to reveal</small></span><span class="face back"><b>${esc(x.title)}</b><span>${esc(x.text)}</span></span></button>` : `<div class="moment"><b>${esc(x.title)}</b><span>${esc(x.text)}</span></div>`).join('')}</div>` : none('No moments yet.')}`;
+    return '';
+  }
+
   /* ---------------- people & profile ---------------- */
   const COLORS = ['#6b2d56', '#4d6380', '#3f7a55', '#9c7630', '#8e2b3b', '#2f6f73', '#5b4b8a'];
   function personComposer(existing) {
@@ -927,6 +1134,9 @@
       case 'view-heirloom': viewHeirloom(id); break;
       case 'new-letter': if (!S.people.length) { toast('Add a family member first, so the letter has someone to go to.'); go('family'); } else letterComposer(); break;
       case 'open-letter': openLetter(id); break;
+      case 'ladder-write': { const age = Number(a.dataset.age), pr = LADDER.find(x => x.age === age); letterComposer(null, null, { to: S.ladderFor, age, title: pr ? pr.title : '', hint: pr ? pr.hint : '' }); break; }
+      case 'new-gift': if (!S.people.length) { toast('Add the person on the Family page first.'); go('family'); } else giftComposer(null, a.dataset.tmpl); break;
+      case 'open-gift': openGift(id); break;
       case 'new-person': personComposer(); break;
       case 'edit-person': personComposer(person(id)); break;
       case 'view-as': S.viewAs = id; go('home'); window.scrollTo(0, 0); break;
@@ -957,7 +1167,13 @@
     $('#brand-slot-m').innerHTML = LOGO;
     await Store.init();
     let profile = await Store.get('meta', 'profile');
-    if (!profile) { await seedDemo(Store, Seal); }
+    /* the example family is refreshed when it gains new content; a real vault is never touched */
+    const DEMO_VERSION = 2;
+    const mark = await Store.get('meta', 'demo-version');
+    if (!profile || (profile.demo && (!mark || mark.v < DEMO_VERSION))) {
+      await Store.clear(); await seedDemo(Store, Seal);
+      await Store.put('meta', { id: 'demo-version', v: DEMO_VERSION });
+    }
     await load();
     window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
     await render();

@@ -55,6 +55,10 @@ A working, installable web app in `heirloom/`. It keeps all data on the device, 
 | **Ups & downs** | Life graph across all years with age axis, a smooth curve that never overshoots, hover and keyboard tooltips, lessons wall, best days |
 | **Heirlooms** | Catalogue numbers like a museum piece, photos, story, voice, who it goes to, where it is kept |
 | **Sealed letters** | Encrypted with AES-256-GCM when sealed, key stored apart. Unlock on a date, a birthday or a milestone with a keeper. Countdown, a wax-seal opening moment, enclosed photos and voice. Drafts before sealing. |
+| **A lifetime of letters** | A birthday ladder for any child or grandchild (ages 1, 5, 10, 13, 18, 21, 25, 30, 40 and 50, plus any age you add). Each rung shows whether its letter is unwritten, a draft, sealed, ready or opened. A new parent can write the whole ladder for a newborn on day one. |
+| **Gifts** | 17 occasion templates (life journey, welcome to the world, love story, anniversary, Valentine's reasons, housewarming, graduation, Mother's and Father's Day, friendship, retirement, farewell, family legacy, baby shower, business anniversary, a pet's life story and more). Each gift opens like a present in seven parts: welcome, our story, milestones, gallery, messages from loved ones, future chapters (that person's sealed letters, with countdowns) and special moments with tap-to-reveal surprises. |
+| **Video** | Photos and videos side by side in memories, heirlooms, letters and gifts |
+| **Languages** | Live transcription in English, Hindi, Telugu, Tamil, Malayalam, Kannada, Marathi, Bengali and Gujarati (in Chrome and Edge) |
 | **Story prompts** | 51 questions across the six life chapters, with answered tracking |
 | **Family & heirs** | Simple family tree, people with relationships and birth dates, keepers, "See as" heir view |
 | **Life book** | Book layout with cover, contents, chapters and heirlooms. Print or save as PDF (when opened from its own website). |
@@ -69,7 +73,16 @@ It opens on an example family (Raghav Menon and his family) clearly marked as an
 
 ## 3. Features people expect, and features that would delight them
 
+**Added after the second review of ideas (from a friend's research):**
+- *Lifetime milestone letters for a newborn* became the birthday ladder on the Sealed letters page.
+- *Occasion templates with seven sections* became Gifts. Future chapters are filled from real sealed letters, so a gift keeps unlocking for years. This is the strongest growth loop: every gift brings a new family in.
+- *Video letters, multiple languages, surprise messages and family contributions* are built in. Family messages are collected by the giver for now; letting relatives add their own needs accounts.
+- *AI story creator* was deliberately not built as "turn my photos into a story". It would rewrite people's words, which undermines the authenticity promise. The interview mode below gives the same help without that cost.
+- *Gift QR cards and milestone reminders* need the hosted version (a shareable link and notifications), so they are first on the list below.
+
 **Next to build (high value, high demand):**
+- **Gift QR cards:** a printed card in the gift box. Scanning it opens the gift online.
+- **Milestone reminders:** an email or WhatsApp message to the heir the morning a letter unlocks.
 - **Family sharing with invites:** heirs get their own login and see their heir view.
 - **Weekly question by email, WhatsApp or SMS:** answer by replying with text or a voice note. WhatsApp voice notes are how many Indian grandparents already talk.
 - **Legacy release ("after I'm gone"):** the storyteller checks in every few months. If they stop, two of three keepers must agree before legacy letters open. This is a dead man's switch with human confirmation.

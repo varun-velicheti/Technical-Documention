@@ -2,8 +2,8 @@
    Falls back to memory when IndexedDB is unavailable (private windows, sandboxed previews). */
 (function () {
   const DB_NAME = 'heirloom';
-  const DB_VERSION = 1;
-  const STORES = ['meta', 'people', 'events', 'heirlooms', 'letters', 'blobs', 'keys'];
+  const DB_VERSION = 2;
+  const STORES = ['meta', 'people', 'events', 'heirlooms', 'letters', 'gifts', 'blobs', 'keys'];
   let db = null;
   const mem = Object.fromEntries(STORES.map(s => [s, new Map()]));
   let persistent = false;
@@ -94,6 +94,13 @@
       const u = URL.createObjectURL(rec.blob);
       this._urls.set(ref, u);
       return u;
+    },
+
+    async mediaInfo(ref) {
+      if (!ref) return { url: '', kind: 'image' };
+      if (ref.startsWith('url:')) return { url: ref.slice(4), kind: /\.(mp4|webm|mov|m4v)$/i.test(ref) ? 'video' : 'image' };
+      const rec = await this.get('blobs', ref);
+      return { url: await this.mediaUrl(ref), kind: rec && /^video\//.test(rec.type) ? 'video' : 'image' };
     },
 
     /* full-archive export: JSON with media inlined as data URIs, so nothing is locked in */

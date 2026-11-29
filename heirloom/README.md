@@ -6,7 +6,9 @@ A working web app where a parent or grandparent keeps their life story for their
 - **Ups & downs:** a graph of the whole life by how each memory felt, plus a wall of what the hard times taught.
 - **Heirlooms:** Dad's shirt, Grandpa's watch, Amma's recipe notebook. Each object gets a photo, a story, a voice recording and a person it goes to.
 - **Sealed letters:** encrypted messages that open on a date, on a birthday, or at a life moment confirmed by a trusted keeper.
-- **Story prompts:** 51 questions across six life chapters. Answer in writing or just talk; the voice recording is kept.
+- **A lifetime of letters:** a birthday ladder (1, 5, 10, 13, 18, 21, 25, 30, 40, 50). Write them today, and each opens on its birthday.
+- **Gifts:** 17 occasion templates (birthday life journey, welcome to the world, love story, anniversary, graduation and more). Each opens like a present in seven parts: welcome, story, milestones, gallery, messages, future chapters and surprises.
+- **Story prompts:** 51 questions across six life chapters. Answer in writing or just talk; the voice recording is kept and transcribed in English or one of eight Indian languages. Photos and videos both work everywhere.
 - **Heir view:** see exactly what a son or grandson will see.
 - **Life book:** the archive typeset as a book to print or save as a PDF.
 - **Vault:** export everything as one file, restore it on another device, light or dark theme.
