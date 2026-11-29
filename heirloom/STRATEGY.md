@@ -1,0 +1,146 @@
+# Heirloom: product strategy
+
+*Working name. Check trademark and domain availability before launch.*
+
+**One line:** Heirloom is where a parent or grandparent keeps their life story, the objects that carry it, and sealed letters that open on the right day for the people they love.
+
+**Who it is for:**
+- **The storyteller** is a parent or grandparent, usually 45 to 80. They have stories but find a blank page hard, and they are often more comfortable talking than typing.
+- **The heirs** are children and grandchildren. They may only want these stories in 5, 20 or 40 years.
+- **The buyer** is often an adult child buying it for a parent, the same gift pattern Storyworth built its business on.
+
+---
+
+## 1. The competition: what to take from each, and where we beat them
+
+Pricing and features change often. The comparisons below come from public material as of late 2026, including each company's own comparison pages. Check the current pricing pages before quoting numbers publicly.
+
+| Product | What they do well (we take it) | Where they fall short (our advantage) |
+|---|---|---|
+| **Storyworth** | Weekly emailed questions, which beat the blank page. A printed hardcover at the end of the year. Verbatim transcription, with no AI rewriting. | Text-first and book-first. No timeline, no heirlooms, no time-locked letters. Organised around a one-year subscription instead of a lifetime archive. |
+| **Remento** | Voice-first: you talk and it keeps your voice. Recording is easy for older users. | AI rewrites speech into polished prose, which can lose the storyteller's own way of speaking. Still a subscription with a book at the end. |
+| **HereAfter AI** | A friendly interviewer that asks follow-up questions. Families can hear the person's voice again. | The "talk to an AI version of Grandpa" idea is uncomfortable for many families. Interview-only, with no objects, timeline or letters. |
+| **StoryCorps app** | Free, respected, archived publicly. Good interview questions. | Interview-only, no family structure or privacy controls, nothing time-locked. |
+| **FutureMe and time-capsule apps** | The emotional power of a letter that arrives years later. | Delivery depends on an email address still working in 20 years. Mostly text. No unlocking on a life moment ("on your wedding day"), and no trusted keeper. |
+| **Forever.com** | A permanence promise: pay once and the storage is kept for good. | Built for photo storage, not stories. No prompts, timeline, letters or heirs. |
+| **Artifcts** | Cataloguing objects with their stories, the "Dad's shirt" idea. | Objects only: no life timeline, no letters, no voice-first capture. |
+| **Ancestry / FamilySearch Memories** | Family trees and a sense of lineage. | Genealogy of ancestors, not a living person's story. Privacy and data-use concerns for some users. |
+| **Google Photos / Apple Memories** | Automatic "on this day" resurfacing. | No stories, no lessons, no letters, and heirs get raw camera rolls. |
+| **Day One** (journal) | A beautiful, private writing experience. | Built for yourself, not for heirs. No inheritance planning. |
+| **Chatbooks / photo books** | Physical books families keep. | Photos with captions, not stories. |
+
+### What Heirloom combines that nobody else does
+
+1. **A life timeline, objects, voice and time-locked letters in one place.** Each competitor owns one piece. We connect them: a memory links to the shirt, and the shirt links to the letter.
+2. **The "Ups & downs" life graph.** Every memory gets a feeling from hardest to best and is plotted across the whole life. Hard memories ask "What did it teach you?" and those answers become a lessons wall. Children rarely see a parent's failures, and those are often the stories that inspire them most. **This is our signature feature.**
+3. **Three ways to unlock a letter:** on a date, on a birthday (worked out from the heir's birth date), or at a life moment such as a wedding, confirmed by a trusted **keeper**. Letters are encrypted when sealed and cannot be opened early, even by the writer.
+4. **An heir's view.** The storyteller presses "See as Aarav" and sees exactly what the grandson will see: private memories hidden, his letters shown with countdowns, and the heirlooms left to him highlighted.
+5. **Your words stay yours.** No AI rewriting. Voice is kept as audio next to a transcript, a direct answer to the Remento authenticity debate.
+6. **No lock-in, no hostage-taking.** Export everything as one open file at any time. If a subscription lapses, the archive stays readable and downloadable for the family. This answers the main fear about subscription memory products.
+7. **Chapters that organise themselves.** From the storyteller's birth date, every memory falls into a life chapter (Childhood, Growing up, Becoming myself, Building a life, The steady years, Looking back). The home screen shows which chapters are thin, and the weekly question leans toward them.
+8. **Approximate dates are first-class.** "Summer 1967" or "sometime in the 70s" is how older people remember, so the composer asks how sure you are of the date.
+9. **Built for India first, then the world.** Indian names, ₹, festivals and regional languages in the voice roadmap. Most competitors are US-centric.
+
+---
+
+## 2. What is built now (in this repository)
+
+A working, installable web app in `heirloom/`. It keeps all data on the device, works offline, and has no backend yet.
+
+| Area | What works |
+|---|---|
+| **Home** | Weekly question (write it or say it), letters ready to open, archive stats, "around this time of year", next unlock countdown, chapter coverage |
+| **Life timeline** | Decade-by-decade with age ranges, search across stories, places and lessons, category chips, filter by person, high and low markers, private badge |
+| **Memory composer** | Title, date with precision, place, story, category, a 7-step feeling scale, a lesson prompt for hard memories, photos (drag and drop, auto-resized), voice recording with live transcription where the browser supports it, audio upload, tagged people, visibility per person |
+| **Ups & downs** | Life graph across all years with age axis, a smooth curve that never overshoots, hover and keyboard tooltips, lessons wall, best days |
+| **Heirlooms** | Catalogue numbers like a museum piece, photos, story, voice, who it goes to, where it is kept |
+| **Sealed letters** | Encrypted with AES-256-GCM when sealed, key stored apart. Unlock on a date, a birthday or a milestone with a keeper. Countdown, a wax-seal opening moment, enclosed photos and voice. Drafts before sealing. |
+| **Story prompts** | 51 questions across the six life chapters, with answered tracking |
+| **Family & heirs** | Simple family tree, people with relationships and birth dates, keepers, "See as" heir view |
+| **Life book** | Book layout with cover, contents, chapters and heirlooms. Print or save as PDF (when opened from its own website). |
+| **Vault** | Export and restore the whole archive as one file, theme switch (system, light, dark), profile, start fresh, reload the example |
+| **Platform** | Works offline (service worker), installable on phone home screens (manifest), responsive down to 360px, light and dark themes, keyboard accessible, respects reduced motion |
+
+It opens on an example family (Raghav Menon and his family) clearly marked as an example, with a "Start my own vault" button.
+
+**Honest limits of this version.** Data lives in one browser on one device. Sealed letters are enforced by the app, which is a real deterrent but not cryptographic proof against a determined person who controls the device. Real time-locking needs the hosted version (section 5).
+
+---
+
+## 3. Features people expect, and features that would delight them
+
+**Next to build (high value, high demand):**
+- **Family sharing with invites:** heirs get their own login and see their heir view.
+- **Weekly question by email, WhatsApp or SMS:** answer by replying with text or a voice note. WhatsApp voice notes are how many Indian grandparents already talk.
+- **Legacy release ("after I'm gone"):** the storyteller checks in every few months. If they stop, two of three keepers must agree before legacy letters open. This is a dead man's switch with human confirmation.
+- **QR tags for heirlooms:** print a small tag for the watch or the shirt. Scanning it plays the story in Dad's voice. This links the physical object to its digital story, and no competitor does it.
+- **Scan old photos:** phone-camera scanning with perspective correction, plus optional restoration of faded prints.
+- **Regional languages:** voice capture and transcription in Hindi, Telugu, Tamil, Malayalam, Kannada, Bengali and Marathi, with English translation shown beside the original, never instead of it.
+- **Printed hardcover books** through a print partner, with QR codes on pages that play the voice recording.
+
+**Delighters:**
+- **Interview mode:** a gentle AI interviewer asks a follow-up question ("What did your father say when you told him?"). It helps people remember. It never writes the story for them.
+- **"Ask Grandpa's stories":** search that answers questions like "What did Appooppan say about failure?" with quotes from his own recordings. It never makes up new words in his voice.
+- **Recipes and family sayings** as their own collections.
+- **Places map:** every memory on a map, from the room above the spice shop to the workshop in Peenya.
+- **Collaborative memories:** a son adds his side of the same day. Two views of one memory.
+- **Milestone reminders for heirs:** "Your grandfather left you something for today."
+- **Anniversary resurfacing** sent to the family on the day.
+
+**Deliberately not built:** a talking AI avatar of the person, public social feeds, ads, selling data.
+
+---
+
+## 4. Business model
+
+| Plan | Price (suggested) | What it includes |
+|---|---|---|
+| **Free** | ₹0 / $0 | Everything on one device, unlimited memories, export. The current app is this tier. |
+| **Family** | ₹299/month or ₹2,499/year · $6/month or $49/year | Cloud sync and backup, up to 10 family members, heir logins, WhatsApp and email prompts, voice transcription, 200 GB |
+| **Legacy (lifetime)** | ₹14,999 / $249 once | Everything in Family, kept permanently. Part of each payment funds a storage endowment (the Forever.com model). Includes legacy release with keepers. |
+| **Gift** | ₹3,999 / $79 | One year of Family plus a printed hardcover. This is the Storyworth gift pattern, sold to adult children for parents. |
+| **Printed books** | at cost plus margin | Hardcovers and extra copies for every grandchild |
+
+**Our promise as a feature:** if you stop paying, your family can still read and download everything. Cancelling never deletes stories.
+
+**Growth loops:**
+- Every sealed letter and every heir view brings a new user in: the heir signs up to read it.
+- Gifting around Father's Day, Mother's Day, Diwali, Onam and grandparents' birthdays.
+- Printed books with QR codes act as physical ads in every relative's home.
+
+---
+
+## 5. Going live: technical plan
+
+### Today (no cost)
+- Host this folder on **GitHub Pages**: repository **Settings → Pages → Deploy from branch**, then open `/heirloom/`. It works as an offline-capable app that people can install on their phone's home screen.
+- Add a custom domain (for example heirloom.family, if it is available) in the same Pages settings.
+
+### Hosted version (about 8 to 12 weeks for a small team)
+
+| Layer | Choice | Why |
+|---|---|---|
+| Apps | Next.js web app, plus Expo (React Native) for iOS and Android | One codebase for most of the logic, with native voice recording and camera |
+| Backend | Supabase (Postgres, auth, row-level security) or a small Node API on Postgres | Family sharing needs strict per-person access rules |
+| Media | Cloudflare R2 or S3, with every file **encrypted on the device first** (libsodium) | The company cannot read anyone's memories |
+| Family keys | Each person has a key pair. Memories are encrypted to the people allowed to see them (X25519). | Per-heir privacy that holds even against the server |
+| Time-locked letters | **drand timelock encryption (tlock)**: the letter is encrypted to a future round of a public randomness beacon, so it cannot be decrypted before that time by anyone, including us | Makes "nobody can open it early" true cryptographically |
+| Milestone and legacy letters | **Shamir secret sharing (2 of 3 keepers)** plus a check-in timer | No single person can release them alone |
+| Voice to text | Whisper or a speech API with Indian-language support | Transcripts sit beside the audio, never replacing it |
+| AI (optional) | Claude for interview follow-up questions and search across the person's own words, with quotes and sources | Helps people remember without writing for them |
+| Printing | A print-on-demand book partner API | Hardcovers with QR codes |
+| Messaging | WhatsApp Business API, plus email and SMS | Weekly questions and voice-note replies |
+
+### Trust, legal and safety
+- Comply with India's **DPDP Act 2023** and with **GDPR** for EU users: consent, export, deletion, and a named grievance officer.
+- Publish a **digital legacy policy**: what happens to an account after death, how keepers prove a death, and how disputes are handled.
+- Make clear in the product and the terms that "who it goes to" for heirlooms is a wish, not a legal will.
+- Security review and penetration test before launch, especially of the encryption and the keeper release.
+
+### Launch plan
+1. **Weeks 0–2:** put this prototype on GitHub Pages and show it to 20 families. Watch a grandparent use the voice prompt with no help.
+2. **Weeks 2–10:** build the hosted version (sync, heir logins, WhatsApp prompts, tlock letters).
+3. **Weeks 10–12:** private beta with 200 families, then printed books.
+4. **Launch** before a gifting moment: Father's Day (June), or Diwali for the Indian market.
+
+**Metrics:** memories per storyteller per month, the share answered by voice, heirs invited per vault, letters sealed, and 90-day retention of storytellers.

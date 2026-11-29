@@ -1,0 +1,969 @@
+/* Heirloom app: views, composer, recorder, life graph, sealed letters, heir view, life book. */
+(function () {
+  const { CATEGORIES, CHAPTERS, MOODS, PROMPTS, seedDemo, addYears } = window.HeirloomData;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const FRAMED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+  const todayISO = () => new Date().toISOString().slice(0, 10);
+
+  const S = { profile: null, settings: {}, people: [], events: [], heirlooms: [], letters: [], viewAs: null, filters: { q: '', cats: new Set(), person: '' } };
+
+  /* ---------------- icons ---------------- */
+  const P = {
+    home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    timeline: '<path d="M6 3v18M6 7h10M6 12h13M6 17h8"/><circle cx="6" cy="7" r="1.6"/><circle cx="6" cy="12" r="1.6"/><circle cx="6" cy="17" r="1.6"/>',
+    graph: '<path d="M3 17l5-6 4 3 4-7 5 5"/><path d="M3 21h18"/>',
+    object: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+    letter: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+    prompt: '<path d="M4 5h16v11H8l-4 4z"/><path d="M9 9h6M9 12h4"/>',
+    family: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 20c0-2.5 1.5-4.7 4-4.7s3 1.5 3 4.7"/>',
+    book: '<path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-4a3 3 0 0 0-3 3"/><path d="M20 4v14h-6"/>',
+    vault: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+    image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    gift: '<rect x="3" y="8" width="18" height="5"/><path d="M5 13v8h14v-8M12 8v13M12 8S10 3 7.5 4.5 9 8 12 8zM12 8s2-5 4.5-3.5S15 8 12 8z"/>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+    trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+    upload: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
+    sparkle: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',
+    print: '<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7"/>',
+    back: '<path d="M15 6l-6 6 6 6"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>',
+    more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'
+  };
+  const icon = (n, cls = 'icon') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;
+  const LOGO = `<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="var(--plum)"/><path d="M16 7c-3.5 3-5 6-5 9a5 5 0 0 0 10 0c0-3-1.5-6-5-9z" fill="none" stroke="var(--plum-ink)" stroke-width="1.6"/><path d="M16 12v13M16 17l-3-2M16 20l3-2" stroke="var(--plum-ink)" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>`;
+
+  /* ---------------- helpers ---------------- */
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function fmtDate(date, precision = 'day') {
+    if (!date) return '';
+    const [y, m, d] = date.split('-').map(Number);
+    if (precision === 'year') return String(y);
+    if (precision === 'month') return `${MONTHS[m - 1]} ${y}`;
+    return `${d} ${MONTHS[m - 1]} ${y}`;
+  }
+  function ageAt(born, date) {
+    if (!born || !date) return null;
+    const b = new Date(born + 'T12:00:00'), d = new Date(date + 'T12:00:00');
+    let a = d.getFullYear() - b.getFullYear();
+    if (d.getMonth() < b.getMonth() || (d.getMonth() === b.getMonth() && d.getDate() < b.getDate())) a--;
+    return a;
+  }
+  function chapterOf(date) {
+    const a = ageAt(S.profile?.born, date);
+    if (a == null) return CHAPTERS[0];
+    return CHAPTERS.find(c => a >= c.from && a <= c.to) || CHAPTERS[CHAPTERS.length - 1];
+  }
+  const catName = id => (CATEGORIES.find(c => c.id === id) || {}).name || 'Memory';
+  const person = id => S.people.find(p => p.id === id);
+  const firstName = n => String(n || '').split(' ')[0];
+  const initials = n => String(n || '?').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+  const avatar = (p, size = '') => p ? `<span class="avatar ${size}" style="background:${esc(p.color || '#6b2d56')}" title="${esc(p.name)}">${esc(initials(p.name))}</span>` : '';
+  const moodTag = m => m > 0 ? `<span class="tag up">${'▲'.repeat(Math.min(3, m))} High</span>` : m < 0 ? `<span class="tag down">${'▼'.repeat(Math.min(3, -m))} Low</span>` : '';
+  const sortEvents = arr => [...arr].sort((a, b) => a.date.localeCompare(b.date));
+  const visibleEvents = () => S.viewAs ? S.events.filter(e => e.visibleTo === 'all' || (Array.isArray(e.visibleTo) && e.visibleTo.includes(S.viewAs))) : S.events;
+  const visibleLetters = () => S.viewAs ? S.letters.filter(l => l.to === S.viewAs || l.to === 'all') : S.letters;
+
+  function unlockDate(l) {
+    if (l.unlock.type === 'date') return l.unlock.date;
+    if (l.unlock.type === 'age') { const p = person(l.to); return p?.born ? addYears(p.born, l.unlock.age) : null; }
+    return null;
+  }
+  function isUnlocked(l) {
+    if (l.status === 'draft') return false;
+    if (l.released) return true;
+    const d = unlockDate(l);
+    return !!d && d <= todayISO();
+  }
+  function unlockText(l) {
+    if (l.unlock.type === 'milestone') return l.released ? 'Released by keeper' : `${l.unlock.label} · a keeper opens it`;
+    const d = unlockDate(l);
+    if (!d) return 'Add a birth date to set the unlock day';
+    const verb = isUnlocked(l) ? (l.openedAt ? 'Opened' : 'Ready since') : 'Opens';
+    if (l.unlock.type === 'age') return `${verb} on ${firstName(person(l.to)?.name)}’s ${l.unlock.age}th birthday · ${fmtDate(d)}`;
+    return `${verb} ${fmtDate(d)}`;
+  }
+  function untilParts(d) {
+    const ms = new Date(d + 'T00:00:00') - new Date();
+    if (ms <= 0) return null;
+    const days = Math.floor(ms / 864e5);
+    return { y: Math.floor(days / 365), d: days % 365, h: Math.floor((ms % 864e5) / 36e5) };
+  }
+
+  async function mediaImg(ref, alt = '') {
+    const u = await Store.mediaUrl(ref);
+    return u ? `<img src="${esc(u)}" alt="${esc(alt)}" loading="lazy">` : '';
+  }
+  async function hydrateMedia(root) {
+    for (const el of $$('[data-media]', root)) {
+      const u = await Store.mediaUrl(el.dataset.media);
+      if (!u) continue;
+      if (el.tagName === 'AUDIO') el.src = u;
+      else el.insertAdjacentHTML('afterbegin', `<img src="${esc(u)}" alt="${esc(el.dataset.alt || '')}" loading="lazy">`);
+    }
+  }
+
+  function toast(msg) {
+    $$('.toast').forEach(t => t.remove());
+    const t = document.createElement('div');
+    t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3200);
+  }
+
+  /* ---------------- data ---------------- */
+  async function load() {
+    S.profile = await Store.get('meta', 'profile');
+    S.settings = (await Store.get('meta', 'settings')) || { theme: 'system' };
+    S.people = await Store.all('people');
+    S.events = sortEvents(await Store.all('events'));
+    S.heirlooms = await Store.all('heirlooms');
+    S.letters = (await Store.all('letters')).sort((a, b) => (unlockDate(a) || '9999').localeCompare(unlockDate(b) || '9999'));
+    applyTheme();
+  }
+  function applyTheme() {
+    const t = S.settings.theme;
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    else document.documentElement.removeAttribute('data-theme');
+  }
+
+  /* ---------------- routing ---------------- */
+  const ROUTES = [
+    { id: 'home', label: 'Home', icon: 'home' },
+    { id: 'timeline', label: 'Life timeline', short: 'Timeline', icon: 'timeline' },
+    { id: 'life', label: 'Ups & downs', icon: 'graph' },
+    { id: 'heirlooms', label: 'Heirlooms', icon: 'object' },
+    { id: 'letters', label: 'Sealed letters', short: 'Letters', icon: 'letter' },
+    { id: 'prompts', label: 'Story prompts', icon: 'prompt' },
+    { id: 'family', label: 'Family & heirs', icon: 'family' },
+    { id: 'book', label: 'Life book', icon: 'book' },
+    { id: 'vault', label: 'Vault & privacy', icon: 'vault' }
+  ];
+  const route = () => { const h = location.hash.replace('#', ''); return ROUTES.some(r => r.id === h) ? h : 'home'; };
+  function go(id) { if (location.hash !== '#' + id) location.hash = id; else render(); }
+
+  function renderChrome() {
+    const r = route();
+    const counts = { timeline: visibleEvents().length, heirlooms: S.heirlooms.length, letters: visibleLetters().length };
+    $('#nav').innerHTML = ROUTES.map((x, i) => `${i === 1 ? '<div class="eyebrow group">Your story</div>' : ''}${i === 6 ? '<div class="eyebrow group">Hand it down</div>' : ''}
+      <a href="#${x.id}" ${x.id === r ? 'aria-current="page"' : ''}>${icon(x.icon)}<span>${x.label}</span>${counts[x.id] != null ? `<span class="count">${counts[x.id]}</span>` : ''}</a>`).join('');
+    const mob = ['home', 'timeline', 'heirlooms', 'letters', 'more'];
+    $('#mobile-bar').innerHTML = mob.map(id => {
+      if (id === 'more') return `<a href="#family" ${['family', 'life', 'prompts', 'book', 'vault'].includes(r) ? 'aria-current="page"' : ''}>${icon('more')}<span>More</span></a>`;
+      const x = ROUTES.find(y => y.id === id);
+      return `<a href="#${id}" ${id === r ? 'aria-current="page"' : ''}>${icon(x.icon)}<span>${x.short || x.label}</span></a>`;
+    }).join('');
+    const p = S.profile;
+    $('#vault-chip').innerHTML = p ? `<span class="avatar sm" style="background:var(--plum)">${esc(initials(p.name))}</span><div><b style="font-size:.86rem">${esc(p.name)}</b><small>${Store.persistent ? 'Saved on this device' : 'Not saved: storage blocked'}</small></div>` : '';
+  }
+
+  function bands() {
+    let out = '';
+    if (S.viewAs) {
+      const p = person(S.viewAs);
+      out += `<div class="heir-band">${icon('eye')}<span>You are seeing what <b>${esc(p?.name)}</b> (${esc(p?.relation)}) will see. Private memories and other people’s letters are hidden.</span><span class="sp"></span><button class="btn sm" data-act="exit-heir" style="background:var(--paper);color:var(--ink);border-color:var(--paper)">Back to my vault</button></div>`;
+    } else if (S.profile?.demo) {
+      out += `<div class="demo-band no-print">${icon('sparkle')}<span><b>Example family.</b> You are looking at the life of Raghav Menon, a sample storyteller. Explore everything, then start your own.</span><span class="sp"></span><button class="btn sm primary" data-act="start-own">Start my own vault</button></div>`;
+    }
+    return out;
+  }
+
+  async function render() {
+    renderChrome();
+    const r = route();
+    const view = VIEWS[r] || VIEWS.home;
+    const main = $('#view');
+    main.innerHTML = `<div class="page">${bands()}${await view()}</div>`;
+    await hydrateMedia(main);
+    const after = AFTER[r]; if (after) after(main);
+    document.title = (r === 'home' ? 'Heirloom' : ROUTES.find(x => x.id === r).label + ' · Heirloom');
+  }
+
+  /* ---------------- views ---------------- */
+  const VIEWS = {};
+  const AFTER = {};
+
+  function weeklyPrompt() {
+    const all = Object.entries(PROMPTS).flatMap(([ch, list]) => list.map(q => ({ ch, q })));
+    const answered = new Set(S.events.map(e => e.prompt).filter(Boolean));
+    const open = all.filter(p => !answered.has(p.q));
+    const week = Math.floor(Date.now() / (7 * 864e5));
+    return open.length ? open[week % open.length] : all[week % all.length];
+  }
+
+  VIEWS.home = async () => {
+    const p = S.profile || {};
+    const ev = visibleEvents();
+    const sealed = visibleLetters().filter(l => !isUnlocked(l)).length;
+    const voices = ev.filter(e => e.audio).length + S.heirlooms.filter(h => h.audio).length;
+    const photos = ev.reduce((n, e) => n + (e.media?.length || 0), 0) + S.heirlooms.reduce((n, h) => n + (h.photos?.length || 0), 0);
+    const wp = weeklyPrompt();
+    const md = todayISO().slice(5);
+    const near = ev.filter(e => e.media?.length).map(e => {
+      const a = new Date('2000-' + e.date.slice(5) + 'T12:00:00'), b = new Date('2000-' + md + 'T12:00:00');
+      let diff = Math.abs(a - b) / 864e5; diff = Math.min(diff, 366 - diff);
+      return { e, diff };
+    }).sort((x, y) => x.diff - y.diff)[0];
+    const otd = near?.e;
+    const next = visibleLetters().filter(l => !isUnlocked(l) && unlockDate(l)).sort((a, b) => unlockDate(a).localeCompare(unlockDate(b)))[0];
+    const ready = visibleLetters().filter(l => isUnlocked(l) && !l.openedAt);
+    const counts = CHAPTERS.map(c => ({ c, n: ev.filter(e => chapterOf(e.date).id === c.id).length }));
+    const maxN = Math.max(1, ...counts.map(x => x.n));
+    const recent = [...ev].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 4);
+    const who = S.viewAs ? person(S.viewAs) : null;
+    const fn = firstName(p.name);
+    const hour = new Date().getHours();
+    const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+
+    return `
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">${who ? `${esc(fn)}’s life, handed down to ${esc(firstName(who.name))}` : `${greet}, ${esc(fn)}`}</span>
+        <h1>${who ? `Everything ${esc(fn)} wanted you <em>to know</em>.` : `A life is a long story. <em>Tell it</em> one memory at a time.`}</h1>
+        <p class="muted" style="max-width:52ch">${who ? 'Memories, the objects that carry them, and letters written for you. Some are still sealed until the right day.' : `Write it, say it out loud, or photograph the shirt that holds it. Seal a letter for the day it will matter. ${esc(p.motto ? '“' + p.motto + '”' : '')}`}</p>
+        ${who ? '' : `<div class="actions"><button class="btn primary" data-act="new-memory">${icon('plus')} Add a memory</button><button class="btn" data-act="new-heirloom">${icon('object')} Add an heirloom</button><button class="btn" data-act="new-letter">${icon('letter')} Seal a letter</button></div>`}
+      </div>
+      ${who ? `<div class="prompt-card"><span class="eyebrow">Written for you</span><q>${esc(p.motto || 'Remember where you come from.')}</q><p style="opacity:.75">— ${esc(p.name)}</p><div class="actions"><a class="btn primary" href="#timeline">Read the story</a><a class="btn" href="#letters">Your letters</a></div></div>` :
+      `<div class="prompt-card"><span class="eyebrow">This week’s question · ${esc(CHAPTERS.find(c => c.id === wp.ch).name)}</span><q>${esc(wp.q)}</q><p style="opacity:.75;font-size:.88rem">Answer in writing or just talk. Your voice is kept with the story.</p><div class="actions"><button class="btn primary" data-act="answer" data-q="${esc(wp.q)}">${icon('edit')} Write it</button><button class="btn" data-act="answer-voice" data-q="${esc(wp.q)}">${icon('mic')} Say it</button><a class="btn" href="#prompts">More questions</a></div></div>`}
+    </section>
+
+    ${ready.length ? `<div class="card" style="border-color:var(--gold);background:var(--gold-soft)"><div class="toolbar">${icon('key')}<b>${ready.length === 1 ? 'A sealed letter is ready to open' : ready.length + ' sealed letters are ready to open'}:</b> ${ready.map(l => `<button class="btn sm" data-act="open-letter" data-id="${l.id}">${esc(l.title)} → ${esc(l.to === 'all' ? 'Everyone' : firstName(person(l.to)?.name))}</button>`).join('')}</div></div>` : ''}
+
+    <section class="stats" aria-label="Archive summary">
+      <div class="stat"><b class="mono" style="font-family:var(--f-display)">${ev.length}</b><span>memories</span></div>
+      <div class="stat"><b>${S.heirlooms.length}</b><span>heirlooms with stories</span></div>
+      <div class="stat"><b>${sealed}</b><span>letters still sealed</span></div>
+      ${voices ? `<div class="stat"><b>${voices}</b><span>stories in ${S.viewAs ? 'their' : 'your'} own voice</span></div>` : `<div class="stat"><b>${photos}</b><span>photos with a story</span></div>`}
+    </section>
+
+    <section class="home-grid">
+      <div class="stack">
+        ${otd ? `<div class="card"><div class="sec-head"><h3>Around this time of year</h3><a href="#timeline">Timeline →</a></div>
+          <div class="otd"><div class="ph" data-media="${esc(otd.media[0])}" data-alt="${esc(otd.title)}"></div>
+          <div><div class="eyebrow">${esc(fmtDate(otd.date, otd.precision))} · ${new Date().getFullYear() - Number(otd.date.slice(0, 4))} years ago</div><h3 style="margin:6px 0">${esc(otd.title)}</h3><p class="muted excerpt" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(otd.story)}</p><button class="btn sm" style="margin-top:10px" data-act="view-memory" data-id="${otd.id}">Read the story</button></div></div></div>` : ''}
+        <div class="card"><div class="sec-head"><h3>Recently added</h3><a href="#timeline">See all →</a></div>
+          ${recent.length ? `<div class="mini-list">${recent.map(e => `<button class="mini-item" data-act="view-memory" data-id="${e.id}"><span class="th" ${e.media?.[0] ? `data-media="${esc(e.media[0])}"` : ''}>${e.media?.[0] ? '' : `<span class="monogram"><span style="font-size:1.4rem">${esc(e.title[0])}</span></span>`}</span><span><b>${esc(e.title)}</b><small>${esc(fmtDate(e.date, e.precision))} · ${esc(catName(e.category))}</small></span>${moodTag(e.mood)}</button>`).join('')}</div>` : `<div class="empty">No memories yet.<button class="btn primary" data-act="new-memory">Add the first one</button></div>`}
+        </div>
+      </div>
+      <div class="stack">
+        ${next ? (() => { const u = untilParts(unlockDate(next)); return `<div class="card"><div class="sec-head"><h3>Next letter to open</h3><a href="#letters">All letters →</a></div>
+          <p><b>${esc(next.title)}</b></p><p class="muted" style="font-size:.86rem;margin-bottom:14px">For ${esc(next.to === 'all' ? 'the whole family' : person(next.to)?.name)} · ${esc(fmtDate(unlockDate(next)))}</p>
+          <div class="countdown">${u ? `<div><b>${u.y}</b><span>years</span></div><div><b>${u.d}</b><span>days</span></div><div><b>${u.h}</b><span>hours</span></div>` : ''}</div></div>`; })() : ''}
+        <div class="card"><div class="sec-head"><h3>Chapters of ${S.viewAs ? 'this' : 'your'} life</h3></div>
+          <div class="chapters">${counts.map(x => `<div class="chapter-row"><span>${esc(x.c.name)}</span><span class="bar"><i style="width:${(x.n / maxN) * 100}%"></i></span><span class="mono muted" style="text-align:right">${x.n}</span></div>`).join('')}</div>
+          ${S.viewAs ? '' : `<p class="muted" style="font-size:.82rem;margin-top:12px">Thin chapters are the ones your family knows least about. The weekly question leans toward them.</p>`}
+        </div>
+      </div>
+    </section>`;
+  };
+
+  /* timeline */
+  VIEWS.timeline = async () => {
+    const f = S.filters;
+    let ev = visibleEvents();
+    if (f.q) { const q = f.q.toLowerCase(); ev = ev.filter(e => (e.title + ' ' + e.story + ' ' + (e.place || '') + ' ' + (e.lesson || '')).toLowerCase().includes(q)); }
+    if (f.cats.size) ev = ev.filter(e => f.cats.has(e.category));
+    if (f.person) ev = ev.filter(e => (e.people || []).includes(f.person));
+    const byDecade = {};
+    ev.forEach(e => { const d = Math.floor(Number(e.date.slice(0, 4)) / 10) * 10; (byDecade[d] = byDecade[d] || []).push(e); });
+    const used = new Set(visibleEvents().map(e => e.category));
+    return `
+    <header class="page-head"><div><span class="eyebrow">${esc(S.profile?.name)} · born ${esc(fmtDate(S.profile?.born))}</span><h1>Life timeline</h1><p class="lede">Every memory in order, decade by decade. Gold marks the high points, blue the hard times and what they taught.</p></div>
+      ${S.viewAs ? '' : `<div class="toolbar"><button class="btn primary" data-act="new-memory">${icon('plus')} Add a memory</button></div>`}</header>
+    <div class="toolbar">
+      <label class="search" style="flex:1;max-width:360px">${icon('search')}<span class="sr-only">Search memories</span><input id="tl-q" type="search" placeholder="Search stories, places, lessons" value="${esc(f.q)}"></label>
+      <select id="tl-person" class="input" style="width:auto;border-radius:999px"><option value="">Everyone</option>${S.people.map(p => `<option value="${p.id}" ${f.person === p.id ? 'selected' : ''}>With ${esc(p.name)}</option>`).join('')}</select>
+    </div>
+    <div class="chips" role="group" aria-label="Filter by category">${CATEGORIES.filter(c => used.has(c.id)).map(c => `<span class="chip" role="button" tabindex="0" data-cat="${c.id}" aria-pressed="${f.cats.has(c.id)}">${esc(c.name)}</span>`).join('')}</div>
+    ${ev.length ? `<div class="tl">${Object.keys(byDecade).sort().map(d => {
+      const a0 = Math.max(0, ageAt(S.profile?.born, d + '-01-01') ?? 0), a1 = ageAt(S.profile?.born, (Number(d) + 9) + '-12-31');
+      return `<section class="tl-decade"><div class="tl-label"><b>${d}s</b><small>${a1 != null ? `Age ${a0}–${a1}` : ''}</small></div><div class="tl-items">${byDecade[d].map(e => tlItem(e)).join('')}</div></section>`;
+    }).join('')}</div>` : `<div class="empty">${f.q || f.cats.size || f.person ? 'No memories match these filters.' : 'Your timeline is empty. Start with the day you were born, or this week’s question.'}${S.viewAs ? '' : `<button class="btn primary" data-act="new-memory">Add a memory</button>`}</div>`}`;
+  };
+  function tlItem(e) {
+    const cls = e.mood > 0 ? 'up' : e.mood < 0 ? 'down' : '';
+    const ppl = (e.people || []).map(person).filter(Boolean);
+    const priv = e.visibleTo !== 'all';
+    return `<button class="tl-item ${cls} ${e.media?.length ? '' : 'noimg'}" data-act="view-memory" data-id="${e.id}">
+      <div style="min-width:0"><div class="meta"><span class="mono">${esc(fmtDate(e.date, e.precision))}</span><span>·</span><span>${esc(chapterOf(e.date).name)}</span>${e.place ? `<span>·</span><span>${esc(e.place)}</span>` : ''}</div>
+      <h3>${esc(e.title)}</h3><p class="excerpt">${esc(e.story)}</p>
+      ${e.lesson ? `<div class="lesson-inline"><b>What it taught me:</b> ${esc(e.lesson)}</div>` : ''}
+      <div class="foot"><span class="tag">${esc(catName(e.category))}</span>${moodTag(e.mood)}${e.audio ? `<span class="tag up">${icon('mic', 'icon')} Voice</span>` : ''}${priv ? `<span class="tag sealed">${icon('lock')} Private</span>` : ''}${ppl.map(p => avatar(p, 'xs')).join('')}</div></div>
+      ${e.media?.length ? `<div class="ph" data-media="${esc(e.media[0])}" data-alt="${esc(e.title)}"></div>` : ''}</button>`;
+  }
+  AFTER.timeline = root => {
+    const q = $('#tl-q', root);
+    if (q) q.addEventListener('input', debounce(() => { S.filters.q = q.value; render().then(() => { const n = $('#tl-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }); }, 250));
+    const sel = $('#tl-person', root); if (sel) sel.onchange = () => { S.filters.person = sel.value; render(); };
+    $$('[data-cat]', root).forEach(c => {
+      const t = () => { const id = c.dataset.cat; S.filters.cats.has(id) ? S.filters.cats.delete(id) : S.filters.cats.add(id); render(); };
+      c.onclick = t; c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t(); } };
+    });
+  };
+  function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+  /* life graph */
+  VIEWS.life = async () => {
+    const ev = sortEvents(visibleEvents());
+    const lessons = ev.filter(e => e.lesson);
+    const highs = [...ev].filter(e => e.mood >= 3);
+    return `
+    <header class="page-head"><div><span class="eyebrow">The shape of a life</span><h1>Ups & downs</h1><p class="lede">Each memory is plotted by how it felt at the time. Children rarely see the low points of a parent’s life. This is where they can, along with what each one taught.</p></div></header>
+    <div class="card graph-card">
+      <div class="legend" style="margin-bottom:8px"><span><i style="background:var(--gold)"></i>High points</span><span><i style="background:var(--slate)"></i>Hard times</span><span class="muted">Select a point to read the story</span></div>
+      <div class="graph-wrap" id="graph">${ev.length >= 2 ? graphSVG(ev) : '<div class="empty">Add at least two memories and give each one a feeling to see the shape of the life.</div>'}</div>
+    </div>
+    <section><div class="sec-head"><h2>What the hard times taught</h2></div>
+      ${lessons.length ? `<div class="lessons">${lessons.map(e => `<div class="lesson"><span class="eyebrow">${esc(fmtDate(e.date, e.precision))} · age ${ageAt(S.profile?.born, e.date)}</span><blockquote>“${esc(e.lesson)}”</blockquote><button class="btn sm ghost" style="align-self:flex-start;padding-left:0" data-act="view-memory" data-id="${e.id}">From “${esc(e.title)}” →</button></div>`).join('')}</div>` : '<div class="empty">When you add a hard memory, the composer asks what it taught you. Those answers collect here.</div>'}
+    </section>
+    ${highs.length ? `<section><div class="sec-head"><h2>The best days</h2></div><div class="chips">${highs.map(e => `<button class="btn sm" data-act="view-memory" data-id="${e.id}">${icon('star')} ${esc(e.title)} · ${esc(e.date.slice(0, 4))}</button>`).join('')}</div></section>` : ''}`;
+  };
+  function graphSVG(ev) {
+    const W = 1000, H = 340, L = 66, R = 20, T = 20, B = 40;
+    const born = Number((S.profile?.born || ev[0].date).slice(0, 4));
+    const y0 = born, y1 = Math.max(new Date().getFullYear(), Number(ev[ev.length - 1].date.slice(0, 4)));
+    const tx = d => { const [y, m, dd] = d.split('-').map(Number); const t = y + (m - 1) / 12 + (dd - 1) / 365; return L + ((t - y0) / Math.max(1, y1 - y0)) * (W - L - R); };
+    const ty = m => T + ((3 - m) / 6) * (H - T - B);
+    const pts = ev.map(e => ({ x: tx(e.date), y: ty(e.mood || 0), e }));
+    // monotone cubic interpolation (Fritsch-Carlson): the curve never swings past a real point
+    const n = pts.length, dx = [], sl = [], tan = [];
+    for (let i = 0; i < n - 1; i++) { dx[i] = Math.max(0.01, pts[i + 1].x - pts[i].x); sl[i] = (pts[i + 1].y - pts[i].y) / dx[i]; }
+    tan[0] = sl[0]; tan[n - 1] = sl[n - 2];
+    for (let i = 1; i < n - 1; i++) tan[i] = sl[i - 1] * sl[i] <= 0 ? 0 : (3 * (dx[i - 1] + dx[i])) / ((2 * dx[i] + dx[i - 1]) / sl[i - 1] + (dx[i] + 2 * dx[i - 1]) / sl[i]);
+    let d = `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+    for (let i = 0; i < n - 1; i++) {
+      const h3 = dx[i] / 3;
+      d += ` C${(pts[i].x + h3).toFixed(1)},${(pts[i].y + tan[i] * h3).toFixed(1)} ${(pts[i + 1].x - h3).toFixed(1)},${(pts[i + 1].y - tan[i + 1] * h3).toFixed(1)} ${pts[i + 1].x.toFixed(1)},${pts[i + 1].y.toFixed(1)}`;
+    }
+    const zy = ty(0);
+    const area = `${d} L${pts[pts.length - 1].x},${zy} L${pts[0].x},${zy} Z`;
+    let grid = '';
+    [-3, -2, -1, 0, 1, 2, 3].forEach(m => { grid += `<line x1="${L}" x2="${W - R}" y1="${ty(m)}" y2="${ty(m)}" stroke="var(--line)" stroke-width="${m === 0 ? 1.5 : 1}" ${m === 0 ? '' : 'stroke-dasharray="2 4"'}/>`; });
+    const yl = `<text x="${L - 8}" y="${ty(3) + 4}" text-anchor="end">best</text><text x="${L - 8}" y="${zy + 4}" text-anchor="end">0</text><text x="${L - 8}" y="${ty(-3) + 4}" text-anchor="end">hardest</text>`;
+    let xt = '';
+    const step = (y1 - y0) > 60 ? 10 : 5;
+    for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) { const x = tx(y + '-01-01'); xt += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" stroke="var(--line)" stroke-width=".6"/><text x="${x}" y="${H - B + 18}" text-anchor="middle">${y}</text><text x="${x}" y="${H - B + 32}" text-anchor="middle" opacity=".7">age ${y - born}</text>`; }
+    const dots = pts.map((p, i) => `<g class="gp" data-i="${i}" tabindex="0" role="button" aria-label="${esc(p.e.title)}" style="cursor:pointer"><circle cx="${p.x}" cy="${p.y}" r="14" fill="transparent"/><circle cx="${p.x}" cy="${p.y}" r="${Math.abs(p.e.mood) >= 3 ? 7 : 5.5}" fill="${p.e.mood > 0 ? 'var(--gold)' : p.e.mood < 0 ? 'var(--slate)' : 'var(--muted)'}" stroke="var(--sheet)" stroke-width="2.5"/></g>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Life graph of ups and downs">
+      <defs><clipPath id="cu"><rect x="0" y="0" width="${W}" height="${zy}"/></clipPath><clipPath id="cd"><rect x="0" y="${zy}" width="${W}" height="${H}"/></clipPath>
+      <linearGradient id="gu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--gold)" stop-opacity=".38"/><stop offset="1" stop-color="var(--gold)" stop-opacity=".04"/></linearGradient>
+      <linearGradient id="gd" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--slate)" stop-opacity=".38"/><stop offset="1" stop-color="var(--slate)" stop-opacity=".04"/></linearGradient></defs>
+      ${grid}${xt}${yl}
+      <path d="${area}" fill="url(#gu)" clip-path="url(#cu)"/><path d="${area}" fill="url(#gd)" clip-path="url(#cd)"/>
+      <path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>
+      ${dots}</svg>`;
+  }
+  AFTER.life = root => {
+    const ev = sortEvents(visibleEvents());
+    let tip = null;
+    const show = (g, x, y) => {
+      const e = ev[g.dataset.i]; if (!e) return;
+      tip = tip || Object.assign(document.createElement('div'), { className: 'graph-tip' });
+      tip.innerHTML = `<span class="mono" style="opacity:.7;font-size:.72rem">${esc(fmtDate(e.date, e.precision))}</span><b>${esc(e.title)}</b>${esc(MOODS[String(e.mood || 0)])}`;
+      document.body.appendChild(tip);
+      tip.style.left = Math.min(window.innerWidth - 280, x + 14) + 'px'; tip.style.top = (y + 14) + 'px';
+    };
+    const hide = () => { tip?.remove(); };
+    $$('.gp', root).forEach(g => {
+      g.addEventListener('mousemove', e => show(g, e.clientX, e.clientY));
+      g.addEventListener('mouseleave', hide);
+      g.addEventListener('focus', () => { const r = g.getBoundingClientRect(); show(g, r.left, r.top); });
+      g.addEventListener('blur', hide);
+      const open = () => { hide(); viewMemory(ev[g.dataset.i].id); };
+      g.addEventListener('click', open);
+      g.addEventListener('keydown', e => { if (e.key === 'Enter') open(); });
+    });
+  };
+
+  /* heirlooms */
+  VIEWS.heirlooms = async () => {
+    const list = S.viewAs ? [...S.heirlooms].sort((a, b) => (b.bequeathTo === S.viewAs) - (a.bequeathTo === S.viewAs)) : S.heirlooms;
+    return `
+    <header class="page-head"><div><span class="eyebrow">Objects that carry a story</span><h1>Heirlooms</h1><p class="lede">A shirt, a watch, a notebook of recipes. Photograph the thing, tell its story, record your voice, and decide who it goes to. Each one gets a catalogue number like a museum piece.</p></div>
+      ${S.viewAs ? '' : `<div class="toolbar"><button class="btn primary" data-act="new-heirloom">${icon('plus')} Add an heirloom</button></div>`}</header>
+    ${list.length ? `<div class="objects">${list.map((h, i) => {
+      const to = person(h.bequeathTo);
+      const mine = S.viewAs && h.bequeathTo === S.viewAs;
+      return `<button class="obj" data-act="view-heirloom" data-id="${h.id}" ${mine ? 'style="border-color:var(--gold)"' : ''}>
+        <div class="ph" ${h.photos?.[0] ? `data-media="${esc(h.photos[0])}" data-alt="${esc(h.name)}"` : ''}>${h.photos?.[0] ? '' : `<div class="monogram"><span>${esc(h.name.replace(/^(the|my|a|an) /i, '')[0].toUpperCase())}</span></div>`}<span class="museum-tag">No. ${String(i + 1).padStart(3, '0')}${h.era ? ' · ' + esc(h.era) : ''}</span></div>
+        <div class="body"><h3>${esc(h.name)}</h3><p class="muted" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.9rem">${esc(h.story)}</p>
+        ${to ? `<div class="to">${icon('gift')} ${mine ? '<b>Left to you</b>' : `Goes to ${esc(to.name)}`}</div>` : ''}${h.kept ? `<div class="to muted">${icon('pin')} ${esc(h.kept)}</div>` : ''}</div></button>`;
+    }).join('')}</div>` : `<div class="empty">No heirlooms yet. Start with one object in your home that only you know the story of.${S.viewAs ? '' : `<button class="btn primary" data-act="new-heirloom">Add an heirloom</button>`}</div>`}`;
+  };
+
+  /* letters */
+  VIEWS.letters = async () => {
+    const list = visibleLetters();
+    return `
+    <header class="page-head"><div><span class="eyebrow">Messages across time</span><h1>Sealed letters</h1><p class="lede">Write it now, and it opens later: on a date, on a birthday, or on a life moment that a trusted keeper confirms. Once sealed, a letter is encrypted and stays closed until its day.</p></div>
+      ${S.viewAs ? '' : `<div class="toolbar"><button class="btn primary" data-act="new-letter">${icon('plus')} Write a letter</button></div>`}</header>
+    ${list.length ? `<div class="envelopes">${list.map(l => {
+      const open = isUnlocked(l);
+      const to = l.to === 'all' ? 'The whole family' : person(l.to)?.name || 'Someone';
+      const cls = l.status === 'draft' ? '' : open ? (l.openedAt ? 'open' : 'ready') : '';
+      return `<button class="env ${cls}" data-act="open-letter" data-id="${l.id}">
+        <div class="paper"><div class="flap"></div><div class="seal">${l.status === 'draft' ? '…' : open && l.openedAt ? icon('key') : esc(initials(S.profile?.name)[0] || 'H')}</div>
+        <div class="to-line"><b>${esc(firstName(to) === 'The' ? to : 'For ' + firstName(to))}</b><span class="tag ${open ? 'up' : 'sealed'}">${l.status === 'draft' ? 'Draft' : open ? (l.openedAt ? 'Opened' : 'Ready to open') : icon('lock') + ' Sealed'}</span></div></div>
+        <div class="cap"><b>${esc(l.title)}</b><small>${esc(unlockText(l))}</small></div></button>`;
+    }).join('')}</div>` : `<div class="empty">${S.viewAs ? 'No letters have been written for you yet.' : 'No letters yet. Write one for a birthday that is years away.'}${S.viewAs ? '' : `<button class="btn primary" data-act="new-letter">Write a letter</button>`}</div>`}
+    <div class="card flat" style="background:var(--sheet-2)"><h3>How the seal works</h3><p class="muted" style="margin-top:6px">Each letter is encrypted with AES-256 the moment you seal it, and its key is stored apart from it. This app refuses to open it before its day, even for you. In the hosted version, the key is held by a time-lock service, so nobody, including us, can read it early. Milestone letters need a keeper you trust to confirm the moment has come.</p></div>`;
+  };
+
+  /* prompts */
+  VIEWS.prompts = async () => {
+    const answered = new Set(S.events.map(e => e.prompt).filter(Boolean));
+    const total = Object.values(PROMPTS).flat().length;
+    return `
+    <header class="page-head"><div><span class="eyebrow">${answered.size} of ${total} answered</span><h1>Story prompts</h1><p class="lede">A blank page is hard. A good question is easy. Pick any one, write a few lines or just talk, and it becomes a memory on your timeline.</p></div></header>
+    <div class="prompt-groups">${CHAPTERS.map(c => `<div class="card"><div class="sec-head" style="margin:0"><h3>${esc(c.name)}</h3><span class="mono muted" style="font-size:.78rem">age ${c.from}${c.to > 100 ? '+' : '–' + c.to}</span></div>
+      <ul class="plist">${PROMPTS[c.id].map(q => `<li class="${answered.has(q) ? 'done' : ''}"><span>${esc(q)}</span>${answered.has(q) ? `<span class="tag up">Answered</span>` : S.viewAs ? '' : `<span style="display:flex;gap:4px;flex:none"><button class="btn sm ghost" title="Write it" aria-label="Write an answer" data-act="answer" data-q="${esc(q)}">${icon('edit')}</button><button class="btn sm ghost" title="Say it" aria-label="Record an answer" data-act="answer-voice" data-q="${esc(q)}">${icon('mic')}</button></span>`}</li>`).join('')}</ul></div>`).join('')}</div>`;
+  };
+
+  /* family */
+  VIEWS.family = async () => {
+    const gens = { elder: [], kids: [], grand: [] };
+    S.people.forEach(p => {
+      const r = (p.relation || '').toLowerCase();
+      if (/grand/.test(r)) gens.grand.push(p); else if (/son|daughter|child/.test(r)) gens.kids.push(p); else gens.elder.push(p);
+    });
+    const me = { name: S.profile?.name, relation: 'You', color: 'var(--plum)' };
+    const node = p => `<div class="tree-node">${avatar(p)}<b>${esc(firstName(p.name))}</b><small>${esc(p.relation)}</small></div>`;
+    return `
+    <header class="page-head"><div><span class="eyebrow">Who this is for</span><h1>Family & heirs</h1><p class="lede">Add the people you are leaving this to. Choose what each one can see, which letters are theirs, and who keeps watch over milestone letters.</p></div>
+      ${S.viewAs ? '' : `<div class="toolbar"><button class="btn primary" data-act="new-person">${icon('plus')} Add a person</button></div>`}</header>
+    <div class="card"><div class="tree">
+      <div class="tree-gen">${node(me)}${gens.elder.map(node).join('')}</div>
+      ${gens.kids.length ? `<div class="tree-gen">${gens.kids.map(node).join('')}</div>` : ''}
+      ${gens.grand.length ? `<div class="tree-gen">${gens.grand.map(node).join('')}</div>` : ''}
+    </div></div>
+    ${S.people.length ? `<div class="people">${S.people.map(p => {
+      const letters = S.letters.filter(l => l.to === p.id).length;
+      const objs = S.heirlooms.filter(h => h.bequeathTo === p.id).length;
+      const mem = S.events.filter(e => (e.people || []).includes(p.id)).length;
+      return `<div class="card person"><div class="person-top">${avatar(p)}<div style="min-width:0"><h3>${esc(p.name)}</h3><span class="muted" style="font-size:.85rem">${esc(p.relation)}${p.born ? ' · born ' + esc(p.born.slice(0, 4)) : ''}${p.keeper ? ' · <b style="color:var(--gold)">Keeper</b>' : ''}</span></div></div>
+        <div class="stats-row"><span><b>${mem}</b> memories</span><span><b>${letters}</b> letters</span><span><b>${objs}</b> heirlooms</span></div>
+        ${S.viewAs ? '' : `<div class="toolbar"><button class="btn sm" data-act="view-as" data-id="${p.id}">${icon('eye')} See as ${esc(firstName(p.name))}</button><button class="btn sm ghost" data-act="edit-person" data-id="${p.id}">${icon('edit')} Edit</button></div>`}</div>`;
+    }).join('')}</div>` : '<div class="empty">Add your children, grandchildren and a keeper you trust.</div>'}
+    <div class="card flat" style="background:var(--sheet-2)"><h3>Keepers</h3><p class="muted" style="margin-top:6px">A keeper is someone you trust, often a spouse or a sibling, who confirms life moments like a wedding day so milestone letters can open. In the hosted version, keepers can also release your legacy letters after you are gone, with two keepers needed to agree.</p></div>`;
+  };
+
+  /* book */
+  VIEWS.book = async () => {
+    const p = S.profile || {};
+    const ev = sortEvents(visibleEvents());
+    const chs = CHAPTERS.map(c => ({ c, list: ev.filter(e => chapterOf(e.date).id === c.id) })).filter(x => x.list.length);
+    let pg = 3;
+    const toc = chs.map(x => { const n = pg; pg += 1; return { name: x.c.name, n }; });
+    const entry = e => `<article class="book-entry"><span class="when">${esc(fmtDate(e.date, e.precision).toUpperCase())}${e.place ? ' · ' + esc(e.place.toUpperCase()) : ''}</span><h3>${esc(e.title)}</h3>${e.media?.[0] ? `<div data-media="${esc(e.media[0])}" data-alt="${esc(e.title)}"></div>` : ''}<p class="story">${esc(e.story)}</p>${e.lesson ? `<p class="lesson-inline"><b>What it taught me:</b> ${esc(e.lesson)}</p>` : ''}</article>`;
+    return `
+    <header class="page-head"><div><span class="eyebrow">${ev.length} stories · ${chs.length} chapters · ${S.heirlooms.length} heirlooms</span><h1>Life book</h1><p class="lede">Your archive, typeset as a book. ${FRAMED ? 'Open Heirloom from its own website to print it or save it as a PDF for a printed hardcover.' : 'Print it at home or save it as a PDF and send it to any photo-book printer.'}</p></div>
+      ${FRAMED ? '' : `<div class="toolbar"><button class="btn primary" data-act="print">${icon('print')} Print or save as PDF</button></div>`}</header>
+    <div class="book">
+      <section class="book-page book-cover"><span class="eyebrow" style="color:inherit;opacity:.8">A life, handed down</span><div><h1>${esc(p.name || 'My life')}</h1><div class="rule" style="margin:18px 0"></div><p class="serif italic" style="font-size:1.3rem">${esc(p.motto || '')}</p></div><span class="mono" style="font-size:.8rem;opacity:.8">${esc((p.born || '').slice(0, 4))} – · ${esc(p.place || '')}</span></section>
+      <section class="book-page"><span class="eyebrow">Contents</span><h2>The chapters</h2><ol class="toc">${toc.map(t => `<li><span>${esc(t.name)}</span><span class="n">${t.n}</span></li>`).join('')}<li><span>The things I leave behind</span><span class="n">${pg}</span></li></ol></section>
+      ${chs.map(x => `<section class="book-page"><span class="eyebrow">Age ${x.c.from}${x.c.to > 100 ? '+' : '–' + x.c.to}</span><h2>${esc(x.c.name)}</h2>${x.list.map(entry).join('')}</section>`).join('')}
+      ${S.heirlooms.length ? `<section class="book-page"><span class="eyebrow">Heirlooms</span><h2>The things I leave behind</h2>${S.heirlooms.map(h => `<article class="book-entry"><span class="when">${esc((h.era || '').toUpperCase())}${person(h.bequeathTo) ? ' · FOR ' + esc(person(h.bequeathTo).name.toUpperCase()) : ''}</span><h3>${esc(h.name)}</h3>${h.photos?.[0] ? `<div data-media="${esc(h.photos[0])}" data-alt="${esc(h.name)}"></div>` : ''}<p class="story">${esc(h.story)}</p></article>`).join('')}</section>` : ''}
+    </div>`;
+  };
+
+  /* vault */
+  VIEWS.vault = async () => {
+    const blobs = await Store.all('blobs');
+    const bytes = blobs.reduce((s, b) => s + (b.size || 0), 0);
+    return `
+    <header class="page-head"><div><span class="eyebrow">Your data, your rules</span><h1>Vault & privacy</h1><p class="lede">Everything you add stays on this device unless you export it. No ads, no selling data, no AI rewriting your words, and no subscription holding your memories hostage.</p></div></header>
+    <div class="settings">
+      <div class="card"><h3>Storage</h3><p class="muted" style="margin-top:6px">${Store.persistent ? 'Saved in this browser’s private storage.' : 'This browser is blocking storage, so changes last only until you close the tab. Export before you leave.'}</p>
+        <div class="stats" style="margin-top:14px;grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><b>${S.events.length + S.heirlooms.length + S.letters.length}</b><span>items</span></div><div class="stat"><b>${(bytes / 1048576).toFixed(1)}</b><span>MB of photos and voice</span></div></div></div>
+      <div class="card"><h3>Export or restore</h3><p class="muted" style="margin-top:6px">One file holds every story, photo, recording and sealed letter. Keep a copy somewhere safe, or move to a new device.</p>
+        <div class="toolbar" style="margin-top:14px"><button class="btn primary" data-act="export">${icon('download')} Export my archive</button><label class="btn">${icon('upload')} Restore from file<input id="import-file" type="file" accept="application/json,.json" hidden></label></div></div>
+      <div class="card"><h3>Appearance</h3><div class="chips" style="margin-top:12px">${['system', 'light', 'dark'].map(t => `<span class="chip" role="button" tabindex="0" data-theme-set="${t}" aria-pressed="${(S.settings.theme || 'system') === t}">${t[0].toUpperCase() + t.slice(1)}</span>`).join('')}</div></div>
+      <div class="card"><h3>Your profile</h3><p class="muted" style="margin-top:6px">${esc(S.profile?.name)} · born ${esc(fmtDate(S.profile?.born))}${S.profile?.place ? ' · ' + esc(S.profile.place) : ''}</p><div class="toolbar" style="margin-top:14px"><button class="btn" data-act="edit-profile">${icon('edit')} Edit profile</button></div></div>
+      <div class="card"><h3>Our promises</h3><ul class="privacy-list"><li>Your words are never rewritten by AI unless you ask for help.</li><li>You can export everything, in an open format, at any time.</li><li>If you stop paying, your archive stays readable and downloadable for your family.</li><li>Sealed letters cannot be opened early, even by you.</li><li>Private memories are visible only to the people you choose.</li></ul></div>
+      <div class="card"><h3>Start over</h3><p class="muted" style="margin-top:6px">${S.profile?.demo ? 'Remove the example family and begin your own vault.' : 'Delete everything on this device. Export first if you want to keep it.'}</p><div class="toolbar" style="margin-top:14px">${S.profile?.demo ? `<button class="btn primary" data-act="start-own">Start my own vault</button>` : ''}<button class="btn danger" data-act="reset">${icon('trash')} ${S.profile?.demo ? 'Reload the example' : 'Delete everything'}</button></div></div>
+    </div>`;
+  };
+  AFTER.vault = root => {
+    $$('[data-theme-set]', root).forEach(c => c.onclick = async () => { S.settings.theme = c.dataset.themeSet; await Store.put('meta', Object.assign({ id: 'settings' }, S.settings)); applyTheme(); render(); });
+    const f = $('#import-file', root);
+    if (f) f.onchange = async () => {
+      if (!f.files[0]) return;
+      try { await Store.importArchive(f.files[0]); await load(); toast('Archive restored'); render(); } catch (e) { toast(e.message || 'That file could not be read.'); }
+    };
+  };
+
+  /* ---------------- modal ---------------- */
+  function modal({ title, body, foot = '', wide = false, onClose }) {
+    const ov = document.createElement('div');
+    ov.className = 'overlay';
+    ov.innerHTML = `<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-head"><h3>${esc(title)}</h3><button class="btn ghost sm" data-close aria-label="Close">${icon('x')}</button></div><div class="modal-body">${body}</div>${foot ? `<div class="modal-foot">${foot}</div>` : ''}</div>`;
+    const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); onClose && onClose(); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    ov.addEventListener('mousedown', e => { if (e.target === ov) close(); });
+    ov.querySelector('[data-close]').onclick = close;
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(ov);
+    setTimeout(() => { const f = ov.querySelector('input:not([type=hidden]):not([type=file]), textarea, select'); f && f.focus(); }, 30);
+    ov.close = close;
+    return ov;
+  }
+  function confirmBox(text, okLabel, fn) {
+    const m = modal({ title: 'Are you sure?', body: `<p>${esc(text)}</p>`, foot: `<button class="btn" data-close2>Cancel</button><button class="btn primary" data-ok>${esc(okLabel)}</button>` });
+    m.querySelector('[data-close2]').onclick = m.close;
+    m.querySelector('[data-ok]').onclick = async () => { m.close(); await fn(); };
+  }
+
+  /* ---------------- media pickers ---------------- */
+  function mountPhotos(root, refs) {
+    const gal = $('.gallery', root), drop = $('.drop', root), input = $('input[type=file]', root);
+    const draw = async () => {
+      gal.innerHTML = '';
+      for (const [i, r] of refs.entries()) {
+        const d = document.createElement('div'); d.className = 'g';
+        d.innerHTML = (await mediaImg(r)) + `<button type="button" aria-label="Remove photo">${icon('x')}</button>`;
+        d.querySelector('button').onclick = () => { refs.splice(i, 1); draw(); };
+        gal.appendChild(d);
+      }
+    };
+    const add = async files => {
+      for (const f of files) {
+        if (!f.type.startsWith('image/')) continue;
+        const b = await downscale(f);
+        refs.push(await Store.putBlob(b));
+      }
+      draw();
+    };
+    drop.onclick = () => input.click();
+    drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } };
+    input.onchange = () => add([...input.files]);
+    drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+    drop.ondragleave = () => drop.classList.remove('over');
+    drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); add([...e.dataTransfer.files]); };
+    draw();
+  }
+  /* keep photos sharp but light: longest side 1800px */
+  function downscale(file) {
+    return new Promise(resolve => {
+      const img = new Image(), u = URL.createObjectURL(file);
+      img.onload = () => {
+        const max = 1800, s = Math.min(1, max / Math.max(img.width, img.height));
+        if (s === 1 && file.size < 1.5e6) { URL.revokeObjectURL(u); return resolve(file); }
+        const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(b => { URL.revokeObjectURL(u); resolve(b || file); }, 'image/jpeg', 0.86);
+      };
+      img.onerror = () => { URL.revokeObjectURL(u); resolve(file); };
+      img.src = u;
+    });
+  }
+  const photoField = label => `<div class="field"><span>${label}</span><div class="gallery"></div><div class="drop" role="button" tabindex="0">${icon('image')}<b>Add photos</b><span>Drop images here or choose from your device. Scans of old prints work well.</span></div><input type="file" accept="image/*" multiple hidden></div>`;
+
+  /* voice: record with the microphone, transcribe live where the browser can, or upload a file */
+  const recorderField = (label, hint) => `<div class="field rec-field"><span>${label}</span><div class="recorder"><button type="button" class="btn" data-rec>${icon('mic')} Record</button><span class="rec-state muted" style="font-size:.85rem">${hint}</span><audio controls hidden></audio><label class="btn sm ghost">${icon('upload')} Upload audio<input type="file" accept="audio/*" hidden></label><button type="button" class="btn sm ghost danger" data-rec-del hidden>${icon('trash')}</button></div></div>`;
+  function mountRecorder(root, state, transcribeInto) {
+    const btn = $('[data-rec]', root), st = $('.rec-state', root), au = $('audio', root), up = $('input[type=file]', root), del = $('[data-rec-del]', root);
+    let rec = null, chunks = [], stream = null, sr = null, t0 = 0, timer = null, done = Promise.resolve();
+    const showAudio = async () => {
+      if (state.audio) { au.src = await Store.mediaUrl(state.audio); au.hidden = false; del.hidden = false; st.hidden = true; }
+      else { au.hidden = true; del.hidden = true; st.hidden = false; }
+    };
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const stopAll = () => { try { rec && rec.state !== 'inactive' && rec.stop(); } catch (e) {} try { sr && sr.stop(); } catch (e) {} clearInterval(timer); return done; };
+    btn.onclick = async () => {
+      if (rec && rec.state === 'recording') { stopAll(); return; }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e) {
+        st.hidden = false; st.textContent = 'The microphone is not available here. Upload a recording instead.'; return;
+      }
+      chunks = [];
+      rec = new MediaRecorder(stream);
+      rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+      done = new Promise(res => {
+        rec.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+          state.audio = await Store.putBlob(blob);
+          btn.className = 'btn'; btn.innerHTML = icon('mic') + ' Record again';
+          await showAudio(); res();
+        };
+      });
+      rec.start();
+      t0 = Date.now();
+      btn.className = 'btn rec'; btn.innerHTML = icon('stop') + ' Stop';
+      st.hidden = false; au.hidden = true;
+      timer = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); st.innerHTML = `<span class="rec-dot" style="display:inline-block;margin-right:6px"></span>Recording ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}${SR && transcribeInto ? ' · writing down what you say' : ''}`; }, 250);
+      if (SR && transcribeInto) {
+        try {
+          sr = new SR(); sr.continuous = true; sr.interimResults = false; sr.lang = navigator.language || 'en-IN';
+          sr.onresult = ev => {
+            let txt = '';
+            for (let i = ev.resultIndex; i < ev.results.length; i++) if (ev.results[i].isFinal) txt += ev.results[i][0].transcript;
+            if (txt) { transcribeInto.value = (transcribeInto.value ? transcribeInto.value.trimEnd() + ' ' : '') + txt.trim(); }
+          };
+          sr.start();
+        } catch (e) { sr = null; }
+      }
+    };
+    up.onchange = async () => { if (up.files[0]) { state.audio = await Store.putBlob(up.files[0]); showAudio(); } };
+    del.onclick = () => { state.audio = null; showAudio(); };
+    showAudio();
+    return stopAll;
+  }
+
+  /* ---------------- memory composer ---------------- */
+  function memoryComposer(existing, opts = {}) {
+    const e = existing ? JSON.parse(JSON.stringify(existing)) : { id: Store.uid('ev'), title: opts.prompt || '', date: '', precision: 'day', category: 'everyday', mood: 0, place: '', story: '', lesson: '', media: [], audio: null, people: [], visibleTo: 'all', prompt: opts.prompt || null, createdAt: Date.now() };
+    const state = { audio: e.audio };
+    const m = modal({
+      title: existing ? 'Edit memory' : opts.prompt ? 'Answer a question' : 'Add a memory', wide: true,
+      body: `
+      ${opts.prompt ? `<div class="card flat" style="background:var(--ink);color:var(--paper);border:0"><span class="eyebrow" style="color:inherit;opacity:.7">The question</span><p class="serif" style="font-size:1.5rem;line-height:1.25;margin-top:4px">${esc(opts.prompt)}</p></div>` : ''}
+      ${opts.voiceFirst ? recorderField('Just talk', 'Press record and tell it like you would at the dinner table. Your words appear below as you speak, where the browser supports it.') : ''}
+      <label class="field"><span>Give it a title</span><input id="m-title" value="${esc(opts.prompt && !existing ? '' : e.title)}" placeholder="The day I proposed at Marine Drive" required></label>
+      <div class="grid3">
+        <label class="field"><span>When</span><input id="m-date" type="date" value="${esc(e.date)}" max="${todayISO()}"></label>
+        <label class="field"><span>How sure are you of the date?</span><select id="m-prec"><option value="day" ${e.precision === 'day' ? 'selected' : ''}>Exact day</option><option value="month" ${e.precision === 'month' ? 'selected' : ''}>Month and year</option><option value="year" ${e.precision === 'year' ? 'selected' : ''}>Only the year</option></select></label>
+        <label class="field"><span>Where</span><input id="m-place" value="${esc(e.place)}" placeholder="Town, house, hospital…"></label>
+      </div>
+      <label class="field"><span>The story</span><textarea id="m-story" class="story" placeholder="Start with what you saw, heard and smelled. Who was there? What did someone say that you never forgot?">${esc(e.story)}</textarea><small id="m-chap"></small></label>
+      <div class="grid2">
+        <label class="field"><span>What kind of memory</span><select id="m-cat">${CATEGORIES.map(c => `<option value="${c.id}" ${e.category === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+        <div class="field mood"><span>How did it feel at the time?</span><input id="m-mood" type="range" min="-3" max="3" step="1" value="${e.mood || 0}" aria-describedby="m-mood-read"><div class="mood-scale"><span>Hardest</span><span>Ordinary</span><span>Best</span></div><span id="m-mood-read" class="mood-read"></span></div>
+      </div>
+      <label class="field" id="m-lesson-wrap"><span>What did it teach you?</span><input id="m-lesson" value="${esc(e.lesson || '')}" placeholder="One sentence your grandchildren could carry with them"><small>Hard memories with a lesson appear on the Ups & downs page.</small></label>
+      ${photoField('Photos')}
+      ${opts.voiceFirst ? '' : recorderField('Your voice', 'Record yourself telling this story. Hearing your voice matters more than perfect words.')}
+      <div class="grid2">
+        <div class="field"><span>Who is in this memory</span><div class="chips" id="m-people">${S.people.map(p => `<span class="chip" role="button" tabindex="0" data-pid="${p.id}" aria-pressed="${e.people.includes(p.id)}">${avatar(p, 'xs')}${esc(firstName(p.name))}</span>`).join('') || '<small>Add family on the Family page to tag them.</small>'}</div></div>
+        <div class="field"><span>Who can see it</span><select id="m-vis"><option value="all">Everyone in the family</option>${S.people.map(p => `<option value="${p.id}" ${Array.isArray(e.visibleTo) && e.visibleTo.length === 1 && e.visibleTo[0] === p.id ? 'selected' : ''}>Only ${esc(p.name)}</option>`).join('')}<option value="me" ${Array.isArray(e.visibleTo) && !e.visibleTo.length ? 'selected' : ''}>Only me, for now</option></select></div>
+      </div>`,
+      foot: `${existing ? `<button class="btn danger" data-del>${icon('trash')} Delete</button>` : ''}<span class="sp"></span><button class="btn" data-cancel>Cancel</button><button class="btn primary" data-save>Save memory</button>`,
+      onClose: () => stopRec && stopRec()
+    });
+    if (opts.prompt && !existing) $('#m-title', m).value = '';
+    mountPhotos(m, e.media);
+    const stopRec = mountRecorder($('.rec-field', m), state, $('#m-story', m));
+    const mood = $('#m-mood', m), read = $('#m-mood-read', m), lw = $('#m-lesson-wrap', m);
+    const upd = () => { read.textContent = MOODS[mood.value]; lw.style.display = Number(mood.value) < 0 || $('#m-lesson', m).value ? '' : 'none'; };
+    mood.oninput = upd; upd();
+    const dt = $('#m-date', m), chap = $('#m-chap', m);
+    const updCh = () => { chap.textContent = dt.value ? `Goes in the chapter “${chapterOf(dt.value).name}”, when you were ${ageAt(S.profile?.born, dt.value)}.` : ''; };
+    dt.oninput = updCh; updCh();
+    $$('[data-pid]', m).forEach(c => { const t = () => c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') !== 'true'); c.onclick = t; c.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); t(); } }; });
+    $('[data-cancel]', m).onclick = m.close;
+    const delBtn = $('[data-del]', m);
+    if (delBtn) delBtn.onclick = () => { m.close(); confirmBox('This memory, its photos and its voice recording will be deleted.', 'Delete memory', async () => { await Store.del('events', e.id); await load(); toast('Memory deleted'); render(); }); };
+    $('[data-save]', m).onclick = async () => {
+      const title = $('#m-title', m).value.trim();
+      const date = dt.value;
+      if (!title || !date) { toast(!title ? 'Give the memory a title.' : 'Add a date. An approximate one is fine.'); (!title ? $('#m-title', m) : dt).focus(); return; }
+      await stopRec();
+      const vis = $('#m-vis', m).value;
+      Object.assign(e, {
+        title, date, precision: $('#m-prec', m).value, place: $('#m-place', m).value.trim(), story: $('#m-story', m).value.trim(),
+        category: $('#m-cat', m).value, mood: Number(mood.value), lesson: $('#m-lesson', m).value.trim(), audio: state.audio,
+        people: $$('[data-pid][aria-pressed=true]', m).map(c => c.dataset.pid), visibleTo: vis === 'all' ? 'all' : vis === 'me' ? [] : [vis], updatedAt: Date.now()
+      });
+      await Store.put('events', e);
+      await load(); m.close(); toast(existing ? 'Memory updated' : 'Memory saved to your timeline'); render();
+    };
+  }
+
+  async function viewMemory(id) {
+    const e = S.events.find(x => x.id === id); if (!e) return;
+    const ppl = (e.people || []).map(person).filter(Boolean);
+    const m = modal({
+      title: fmtDate(e.date, e.precision) + ' · ' + chapterOf(e.date).name, wide: true,
+      body: `${e.media?.[0] ? `<div class="detail-hero" data-media="${esc(e.media[0])}" data-alt="${esc(e.title)}"></div>` : ''}
+        <div><div class="toolbar" style="gap:8px"><span class="tag">${esc(catName(e.category))}</span>${moodTag(e.mood)}${e.place ? `<span class="tag">${icon('pin')} ${esc(e.place)}</span>` : ''}<span class="tag">Age ${ageAt(S.profile?.born, e.date)}</span></div><h2 style="margin-top:12px">${esc(e.title)}</h2>${e.prompt ? `<p class="muted italic serif" style="font-size:1.1rem;margin-top:4px">In answer to “${esc(e.prompt)}”</p>` : ''}</div>
+        ${e.audio ? `<div class="voice-note">${icon('mic')}<b style="font-size:.85rem;white-space:nowrap">In ${esc(firstName(S.profile?.name))}’s voice</b><audio controls data-media="${esc(e.audio)}"></audio></div>` : ''}
+        <p class="detail-story">${esc(e.story || 'No story written yet.')}</p>
+        ${e.lesson ? `<div class="lesson-inline" style="font-size:1rem"><b>What it taught me:</b> ${esc(e.lesson)}</div>` : ''}
+        ${e.media?.length > 1 ? `<div class="gallery">${e.media.slice(1).map(r => `<div class="g" data-media="${esc(r)}"></div>`).join('')}</div>` : ''}
+        ${ppl.length ? `<div class="toolbar"><span class="muted" style="font-size:.85rem">With</span>${ppl.map(p => `<span class="tag">${avatar(p, 'xs')} ${esc(p.name)}</span>`).join('')}</div>` : ''}`,
+      foot: S.viewAs ? `<button class="btn" data-x>Close</button>` : `<button class="btn" data-x>Close</button><button class="btn primary" data-edit>${icon('edit')} Edit</button>`
+    });
+    await hydrateMedia(m);
+    $('[data-x]', m).onclick = m.close;
+    const ed = $('[data-edit]', m); if (ed) ed.onclick = () => { m.close(); memoryComposer(e); };
+  }
+
+  /* ---------------- heirloom composer ---------------- */
+  function heirloomComposer(existing) {
+    const h = existing ? JSON.parse(JSON.stringify(existing)) : { id: Store.uid('hl'), name: '', era: '', kept: '', story: '', photos: [], audio: null, bequeathTo: '' };
+    const state = { audio: h.audio };
+    const m = modal({
+      title: existing ? 'Edit heirloom' : 'Add an heirloom', wide: true,
+      body: `${photoField('Photograph it')}
+        <label class="field"><span>What is it?</span><input id="h-name" value="${esc(h.name)}" placeholder="Dad’s blue checked shirt"></label>
+        <div class="grid2"><label class="field"><span>From when</span><input id="h-era" value="${esc(h.era)}" placeholder="1982, or the 1970s"></label><label class="field"><span>Where it is kept</span><input id="h-kept" value="${esc(h.kept)}" placeholder="Steel almirah, top shelf"></label></div>
+        <label class="field"><span>Its story</span><textarea id="h-story" class="story" placeholder="Where did it come from? Where has it been? Why does it matter to you?">${esc(h.story)}</textarea></label>
+        ${recorderField('Tell its story out loud', 'Hold the object and talk about it. That recording will mean more than any description.')}
+        <label class="field"><span>Who should it go to?</span><select id="h-to"><option value="">Not decided yet</option>${S.people.map(p => `<option value="${p.id}" ${h.bequeathTo === p.id ? 'selected' : ''}>${esc(p.name)} (${esc(p.relation)})</option>`).join('')}</select><small>This is a wish to guide your family, not a legal will.</small></label>`,
+      foot: `${existing ? `<button class="btn danger" data-del>${icon('trash')} Delete</button>` : ''}<span class="sp"></span><button class="btn" data-cancel>Cancel</button><button class="btn primary" data-save>Save heirloom</button>`,
+      onClose: () => stopRec && stopRec()
+    });
+    mountPhotos(m, h.photos);
+    const stopRec = mountRecorder($('.rec-field', m), state, $('#h-story', m));
+    $('[data-cancel]', m).onclick = m.close;
+    const del = $('[data-del]', m);
+    if (del) del.onclick = () => { m.close(); confirmBox('This heirloom and its story will be deleted.', 'Delete heirloom', async () => { await Store.del('heirlooms', h.id); await load(); render(); }); };
+    $('[data-save]', m).onclick = async () => {
+      const name = $('#h-name', m).value.trim();
+      if (!name) { toast('Name the object first.'); $('#h-name', m).focus(); return; }
+      await stopRec();
+      Object.assign(h, { name, era: $('#h-era', m).value.trim(), kept: $('#h-kept', m).value.trim(), story: $('#h-story', m).value.trim(), bequeathTo: $('#h-to', m).value, audio: state.audio });
+      await Store.put('heirlooms', h); await load(); m.close(); toast(existing ? 'Heirloom updated' : 'Heirloom added'); render();
+    };
+  }
+  async function viewHeirloom(id) {
+    const h = S.heirlooms.find(x => x.id === id); if (!h) return;
+    const to = person(h.bequeathTo);
+    const m = modal({
+      title: 'Heirloom No. ' + String(S.heirlooms.indexOf(h) + 1).padStart(3, '0'), wide: true,
+      body: `${h.photos?.[0] ? `<div class="detail-hero" data-media="${esc(h.photos[0])}" data-alt="${esc(h.name)}"></div>` : ''}
+        <div><span class="eyebrow">${esc(h.era || '')}</span><h2 style="margin-top:6px">${esc(h.name)}</h2></div>
+        ${h.audio ? `<div class="voice-note">${icon('mic')}<b style="font-size:.85rem;white-space:nowrap">Hear its story</b><audio controls data-media="${esc(h.audio)}"></audio></div>` : ''}
+        <p class="detail-story">${esc(h.story)}</p>
+        ${h.photos?.length > 1 ? `<div class="gallery">${h.photos.slice(1).map(r => `<div class="g" data-media="${esc(r)}"></div>`).join('')}</div>` : ''}
+        <div class="grid2"><div class="card flat"><span class="eyebrow">Goes to</span><p style="margin-top:6px;display:flex;gap:8px;align-items:center">${to ? avatar(to, 'sm') + ' <b>' + esc(to.name) + '</b>' : 'Not decided yet'}</p></div><div class="card flat"><span class="eyebrow">Where it is kept</span><p style="margin-top:6px">${esc(h.kept || 'Not recorded')}</p></div></div>`,
+      foot: S.viewAs ? `<button class="btn" data-x>Close</button>` : `<button class="btn" data-x>Close</button><button class="btn primary" data-edit>${icon('edit')} Edit</button>`
+    });
+    await hydrateMedia(m);
+    $('[data-x]', m).onclick = m.close;
+    const ed = $('[data-edit]', m); if (ed) ed.onclick = () => { m.close(); heirloomComposer(h); };
+  }
+
+  /* ---------------- letters ---------------- */
+  function letterComposer(existing, draftPayload) {
+    const l = existing ? JSON.parse(JSON.stringify(existing)) : { id: Store.uid('lt'), to: S.people[0]?.id || 'all', title: '', unlock: { type: 'age', age: 18 }, status: 'draft' };
+    const pay = draftPayload || { body: '', media: [], audio: null };
+    const state = { audio: pay.audio };
+    const m = modal({
+      title: existing ? 'Edit draft letter' : 'Write a sealed letter', wide: true,
+      body: `
+        <div class="grid2"><label class="field"><span>For</span><select id="l-to">${S.people.map(p => `<option value="${p.id}" ${l.to === p.id ? 'selected' : ''}>${esc(p.name)} (${esc(p.relation)})</option>`).join('')}<option value="all" ${l.to === 'all' ? 'selected' : ''}>The whole family</option></select></label>
+        <label class="field"><span>On the envelope</span><input id="l-title" value="${esc(l.title)}" placeholder="For your wedding day"></label></div>
+        <div class="field"><span>When can it be opened?</span><div class="chips" id="l-type">${[['age', 'On a birthday'], ['date', 'On a date'], ['milestone', 'At a life moment']].map(([v, t]) => `<span class="chip" role="button" tabindex="0" data-type="${v}" aria-pressed="${l.unlock.type === v}">${t}</span>`).join('')}</div></div>
+        <div id="l-when"></div>
+        <label class="field"><span>Your letter</span><textarea id="l-body" class="story" style="min-height:260px" placeholder="My dear…">${esc(pay.body)}</textarea></label>
+        ${photoField('Enclose photos')}
+        ${recorderField('Enclose a voice message', 'Say it in your own voice. They will hear it when the seal breaks.')}
+        <p class="muted" style="font-size:.85rem">${icon('lock')} Once you seal it, the letter is encrypted and cannot be read or changed until it opens. You can save it as a draft first.</p>`,
+      foot: `${existing ? `<button class="btn danger" data-del>${icon('trash')} Delete draft</button>` : ''}<span class="sp"></span><button class="btn" data-draft>Save draft</button><button class="btn primary" data-seal>${icon('lock')} Seal the letter</button>`,
+      onClose: () => stopRec && stopRec()
+    });
+    mountPhotos(m, pay.media);
+    const stopRec = mountRecorder($('.rec-field', m), state, null);
+    const when = $('#l-when', m);
+    const drawWhen = () => {
+      const t = l.unlock.type;
+      const p = person($('#l-to', m).value);
+      if (t === 'age') when.innerHTML = `<div class="grid2"><label class="field"><span>Their age when it opens</span><input id="l-age" type="number" min="1" max="120" value="${l.unlock.age || 18}"></label><div class="field"><span>Opens on</span><p id="l-age-d" class="mono" style="padding:10px 0"></p></div></div>`;
+      else if (t === 'date') when.innerHTML = `<label class="field"><span>Opens on</span><input id="l-date" type="date" min="${todayISO()}" value="${esc(l.unlock.date || '')}"></label>`;
+      else when.innerHTML = `<div class="grid2"><label class="field"><span>The moment</span><input id="l-label" value="${esc(l.unlock.label || '')}" placeholder="On your wedding day"></label><label class="field"><span>Keeper who confirms it</span><select id="l-keeper">${S.people.filter(x => x.id !== $('#l-to', m).value).map(x => `<option value="${x.id}" ${l.unlock.keeper === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label></div>`;
+      if (t === 'age') {
+        const upd = () => { const a = Number($('#l-age', m).value); const pp = person($('#l-to', m).value); $('#l-age-d', m).textContent = pp?.born ? fmtDate(addYears(pp.born, a)) : 'Add their birth date on the Family page'; };
+        $('#l-age', m).oninput = upd; upd();
+      }
+    };
+    $$('[data-type]', m).forEach(c => { const t = () => { l.unlock.type = c.dataset.type; $$('[data-type]', m).forEach(x => x.setAttribute('aria-pressed', x === c)); drawWhen(); }; c.onclick = t; c.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); t(); } }; });
+    $('#l-to', m).onchange = () => { if ($('#l-to', m).value === 'all' && l.unlock.type === 'age') { l.unlock.type = 'date'; $$('[data-type]', m).forEach(x => x.setAttribute('aria-pressed', x.dataset.type === 'date')); } drawWhen(); };
+    drawWhen();
+    const collect = () => {
+      const t = l.unlock.type;
+      const u = t === 'age' ? { type: 'age', age: Number($('#l-age', m).value) } : t === 'date' ? { type: 'date', date: $('#l-date', m).value } : { type: 'milestone', label: $('#l-label', m).value.trim(), keeper: $('#l-keeper', m)?.value };
+      return { to: $('#l-to', m).value, title: $('#l-title', m).value.trim(), unlock: u };
+    };
+    const payload = () => ({ body: $('#l-body', m).value, media: pay.media, audio: state.audio });
+    $('[data-draft]', m).onclick = async () => {
+      await stopRec();
+      Object.assign(l, collect(), { status: 'draft', draft: payload() });
+      if (!l.title) l.title = 'Untitled letter';
+      await Store.put('letters', l); await load(); m.close(); toast('Draft saved. It is not sealed yet.'); render();
+    };
+    const del = $('[data-del]', m);
+    if (del) del.onclick = async () => { await Store.del('letters', l.id); await load(); m.close(); toast('Draft deleted'); render(); };
+    $('[data-seal]', m).onclick = async () => {
+      const c = collect();
+      if (!c.title) { toast('Write something on the envelope, like “For your wedding day”.'); $('#l-title', m).focus(); return; }
+      if (!$('#l-body', m).value.trim() && !state.audio) { toast('The letter is empty. Write or record something first.'); return; }
+      if (c.to === 'all' && c.unlock.type === 'age') { toast('Choose a date or a life moment for a family letter.'); return; }
+      if (c.unlock.type === 'date' && !c.unlock.date) { toast('Pick the day it opens.'); return; }
+      if (c.unlock.type === 'milestone' && (!c.unlock.label || !c.unlock.keeper)) { toast('Name the moment and choose a keeper.'); return; }
+      if (c.unlock.type === 'age' && !person(c.to)?.born) { toast('Add their birth date on the Family page first.'); return; }
+      await stopRec();
+      const sealed = await Seal.seal(l.id, payload());
+      const rec = Object.assign({}, l, c, { status: 'sealed', sealed, sealedAt: Date.now(), openedAt: null, released: false });
+      delete rec.draft;
+      await Store.put('letters', rec); await load(); m.close();
+      sealCeremony(rec);
+    };
+  }
+  function sealCeremony(l) {
+    const to = l.to === 'all' ? 'the whole family' : person(l.to)?.name;
+    const m = modal({ title: 'Sealed', body: `<div class="ceremony"><div class="big-seal" style="animation:rise .5s ease">${esc(initials(S.profile?.name)[0])}</div><h2>Your letter to ${esc(to)} is sealed.</h2><p class="muted">${esc(unlockText(l))}</p><p class="muted" style="font-size:.85rem">Encrypted with ${esc(l.sealed.alg)}. Nobody can read it before then, including you.</p></div>`, foot: `<button class="btn primary" data-x>Done</button>` });
+    $('[data-x]', m).onclick = () => { m.close(); render(); };
+  }
+  async function openLetter(id) {
+    const l = S.letters.find(x => x.id === id); if (!l) return;
+    if (l.status === 'draft') { if (!S.viewAs) letterComposer(l, l.draft); return; }
+    const to = l.to === 'all' ? 'the whole family' : person(l.to)?.name;
+    if (!isUnlocked(l)) {
+      const d = unlockDate(l), u = d && untilParts(d);
+      const keeper = l.unlock.type === 'milestone' ? person(l.unlock.keeper) : null;
+      const m = modal({
+        title: 'Still sealed',
+        body: `<div class="ceremony"><div class="big-seal" style="cursor:default">${icon('lock', 'icon" style="width:40px;height:40px')}</div><h2>${esc(l.title)}</h2><p class="muted">For ${esc(to)} · sealed ${esc(fmtDate(new Date(l.sealedAt).toISOString().slice(0, 10)))}</p>
+          ${u ? `<div class="countdown" style="justify-content:center"><div><b>${u.y}</b><span>years</span></div><div><b>${u.d}</b><span>days</span></div><div><b>${u.h}</b><span>hours</span></div></div><p class="muted">${esc(unlockText(l))}</p>` : `<p class="muted">${esc(unlockText(l))}</p>`}
+          ${keeper ? `<p style="max-width:44ch">${esc(keeper.name)} is the keeper of this letter. When the moment comes, they confirm it and the seal opens.</p>` : ''}</div>`,
+        foot: keeper ? `<button class="btn" data-x>Close</button><button class="btn primary" data-release>${icon('key')} ${esc(firstName(keeper.name))} confirms the moment</button>` : `<button class="btn primary" data-x>Close</button>`
+      });
+      $('[data-x]', m).onclick = m.close;
+      const rel = $('[data-release]', m);
+      if (rel) rel.onclick = () => {
+        m.close();
+        confirmBox(`Only do this if ${keeper.name} confirms that “${l.unlock.label}” has happened. The letter will open for ${to}.`, 'Confirm and release', async () => {
+          await Store.put('letters', Object.assign({}, l, { released: true, releasedAt: Date.now() })); await load(); toast('Released by the keeper'); render();
+        });
+      };
+      return;
+    }
+    let payload;
+    try { payload = await Seal.open(l.id, l.sealed); } catch (e) { toast('This letter could not be decrypted on this device.'); return; }
+    const first = !l.openedAt;
+    const m = modal({
+      title: l.title, wide: true,
+      body: first ? `<div class="ceremony" id="cer"><span class="eyebrow">A letter from ${esc(S.profile?.name)}</span><h2>For ${esc(to)}</h2><p class="muted">Written ${esc(fmtDate(new Date(l.sealedAt).toISOString().slice(0, 10)))} and sealed until today.</p><button class="big-seal" id="break" aria-label="Break the seal">${esc(initials(S.profile?.name)[0])}</button><p class="muted" style="font-size:.85rem">Press the seal to open</p></div><div id="content" hidden></div>` : `<div id="content"></div>`,
+      foot: `<button class="btn primary" data-x>Close</button>`
+    });
+    const content = $('#content', m);
+    content.innerHTML = `${payload.audio ? `<div class="voice-note">${icon('mic')}<b style="font-size:.85rem;white-space:nowrap">In ${esc(firstName(S.profile?.name))}’s voice</b><audio controls data-media="${esc(payload.audio)}"></audio></div>` : ''}<div class="reader-paper"><div class="reader">${esc(payload.body)}</div></div>${payload.media?.length ? `<div class="gallery">${payload.media.map(r => `<div class="g" data-media="${esc(r)}"></div>`).join('')}</div>` : ''}<p class="muted mono" style="font-size:.75rem">Sealed ${esc(new Date(l.sealedAt).toLocaleDateString())} · opened ${esc(new Date(l.openedAt || Date.now()).toLocaleDateString())} · ${esc(l.sealed.alg)}</p>`;
+    await hydrateMedia(content);
+    $('[data-x]', m).onclick = m.close;
+    if (first) {
+      $('#break', m).onclick = async () => {
+        $('#break', m).classList.add('break');
+        await Store.put('letters', Object.assign({}, l, { openedAt: Date.now() }));
+        setTimeout(() => { $('#cer', m).hidden = true; content.hidden = false; }, 520);
+        await load(); renderChrome();
+        m.querySelector('[data-close]').addEventListener('click', render, { once: true });
+        $('[data-x]', m).onclick = () => { m.close(); render(); };
+      };
+    }
+  }
+
+  /* ---------------- people & profile ---------------- */
+  const COLORS = ['#6b2d56', '#4d6380', '#3f7a55', '#9c7630', '#8e2b3b', '#2f6f73', '#5b4b8a'];
+  function personComposer(existing) {
+    const p = existing ? { ...existing } : { id: Store.uid('p'), name: '', relation: '', born: '', color: COLORS[S.people.length % COLORS.length], keeper: false };
+    const m = modal({
+      title: existing ? 'Edit ' + firstName(p.name) : 'Add a person',
+      body: `<label class="field"><span>Full name</span><input id="p-name" value="${esc(p.name)}" placeholder="Aarav Menon"></label>
+        <div class="grid2"><label class="field"><span>Relationship to you</span><input id="p-rel" value="${esc(p.relation)}" list="rels" placeholder="Grandson"><datalist id="rels">${['Wife', 'Husband', 'Son', 'Daughter', 'Grandson', 'Granddaughter', 'Brother', 'Sister', 'Nephew', 'Niece', 'Friend'].map(r => `<option value="${r}">`).join('')}</datalist></label>
+        <label class="field"><span>Birth date</span><input id="p-born" type="date" value="${esc(p.born)}"><small>Used for birthday letters. Future dates work for a baby on the way.</small></label></div>
+        <label class="check"><input id="p-keeper" type="checkbox" ${p.keeper ? 'checked' : ''}><span><b>Make them a keeper</b><br><small class="muted">Keepers confirm life moments so milestone letters can open.</small></span></label>`,
+      foot: `${existing ? `<button class="btn danger" data-del>${icon('trash')} Remove</button>` : ''}<span class="sp"></span><button class="btn" data-cancel>Cancel</button><button class="btn primary" data-save>Save</button>`
+    });
+    $('[data-cancel]', m).onclick = m.close;
+    const del = $('[data-del]', m);
+    if (del) del.onclick = () => { m.close(); confirmBox(`${p.name} will be removed. Memories stay, but letters for them will have no recipient.`, 'Remove', async () => { await Store.del('people', p.id); await load(); render(); }); };
+    $('[data-save]', m).onclick = async () => {
+      const name = $('#p-name', m).value.trim();
+      if (!name) { toast('Add their name.'); return; }
+      Object.assign(p, { name, relation: $('#p-rel', m).value.trim() || 'Family', born: $('#p-born', m).value, keeper: $('#p-keeper', m).checked });
+      await Store.put('people', p); await load(); m.close(); toast(existing ? 'Saved' : `${firstName(name)} added`); render();
+    };
+  }
+  function profileComposer(fresh) {
+    const p = fresh ? { name: '', born: '', place: '', motto: '' } : { ...S.profile };
+    const m = modal({
+      title: fresh ? 'Start your own vault' : 'Your profile',
+      body: `${fresh ? `<p class="muted">The example family will be removed from this device. Your vault starts empty and stays private on this device.</p>` : ''}
+        <label class="field"><span>Your name</span><input id="pr-name" value="${esc(p.name)}" placeholder="Your full name"></label>
+        <div class="grid2"><label class="field"><span>Your birth date</span><input id="pr-born" type="date" value="${esc(p.born)}" max="${todayISO()}"><small>Your timeline sorts memories into chapters of your life by age.</small></label>
+        <label class="field"><span>Where you were born</span><input id="pr-place" value="${esc(p.place)}" placeholder="Town, state"></label></div>
+        <label class="field"><span>A line you live by (optional)</span><input id="pr-motto" value="${esc(p.motto)}" placeholder="Work hard, stay kind, call your mother"></label>`,
+      foot: `<button class="btn" data-cancel>Cancel</button><button class="btn primary" data-save>${fresh ? 'Create my vault' : 'Save'}</button>`
+    });
+    $('[data-cancel]', m).onclick = m.close;
+    $('[data-save]', m).onclick = async () => {
+      const name = $('#pr-name', m).value.trim(), born = $('#pr-born', m).value;
+      if (!name || !born) { toast('Add your name and birth date.'); return; }
+      if (fresh) await Store.clear();
+      await Store.put('meta', Object.assign({}, fresh ? { createdAt: Date.now() } : S.profile, { id: 'profile', name, born, place: $('#pr-place', m).value.trim(), motto: $('#pr-motto', m).value.trim(), demo: false }));
+      if (fresh) {
+        await Store.put('meta', { id: 'settings', theme: S.settings.theme || 'system' });
+        await Store.put('events', { id: Store.uid('ev'), title: 'The day I was born', date: born, precision: 'day', category: 'birthday', mood: 1, place: $('#pr-place', m).value.trim(), story: '', media: [], people: [], visibleTo: 'all', createdAt: Date.now() });
+      }
+      await load(); m.close(); S.viewAs = null;
+      toast(fresh ? 'Your vault is ready. Start with this week’s question.' : 'Profile saved');
+      go('home');
+    };
+  }
+
+  /* ---------------- actions ---------------- */
+  document.addEventListener('click', async ev => {
+    const a = ev.target.closest('[data-act]'); if (!a) return;
+    const id = a.dataset.id, act = a.dataset.act;
+    switch (act) {
+      case 'new-memory': memoryComposer(); break;
+      case 'answer': memoryComposer(null, { prompt: a.dataset.q }); break;
+      case 'answer-voice': memoryComposer(null, { prompt: a.dataset.q, voiceFirst: true }); break;
+      case 'view-memory': viewMemory(id); break;
+      case 'new-heirloom': heirloomComposer(); break;
+      case 'view-heirloom': viewHeirloom(id); break;
+      case 'new-letter': if (!S.people.length) { toast('Add a family member first, so the letter has someone to go to.'); go('family'); } else letterComposer(); break;
+      case 'open-letter': openLetter(id); break;
+      case 'new-person': personComposer(); break;
+      case 'edit-person': personComposer(person(id)); break;
+      case 'view-as': S.viewAs = id; go('home'); window.scrollTo(0, 0); break;
+      case 'exit-heir': S.viewAs = null; go('family'); break;
+      case 'start-own': profileComposer(true); break;
+      case 'edit-profile': profileComposer(false); break;
+      case 'print': window.print(); break;
+      case 'export': {
+        try {
+          const blob = await Store.exportArchive();
+          const u = URL.createObjectURL(blob);
+          const link = Object.assign(document.createElement('a'), { href: u, download: `heirloom-${(S.profile?.name || 'archive').toLowerCase().replace(/\s+/g, '-')}-${todayISO()}.json` });
+          document.body.appendChild(link); link.click(); link.remove();
+          setTimeout(() => URL.revokeObjectURL(u), 4000);
+          toast(FRAMED ? 'If no file appeared, open Heirloom from its own website to export.' : 'Archive exported');
+        } catch (e) { toast('Export failed. Try again.'); }
+        break;
+      }
+      case 'reset': confirmBox(S.profile?.demo ? 'The example family will be reloaded as it was.' : 'Everything on this device will be deleted: memories, heirlooms, letters and recordings.', S.profile?.demo ? 'Reload example' : 'Delete everything', async () => {
+        await Store.clear(); await seedDemo(Store, Seal); await load(); S.viewAs = null; toast('Example family reloaded'); go('home');
+      }); break;
+    }
+  });
+
+  /* ---------------- boot ---------------- */
+  async function boot() {
+    $('#brand-slot').innerHTML = LOGO;
+    $('#brand-slot-m').innerHTML = LOGO;
+    await Store.init();
+    let profile = await Store.get('meta', 'profile');
+    if (!profile) { await seedDemo(Store, Seal); }
+    await load();
+    window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+    await render();
+    if (!FRAMED && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  }
+  boot();
+})();

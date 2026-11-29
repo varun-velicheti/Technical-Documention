@@ -1,0 +1,213 @@
+/* Reference data (categories, chapters, prompts) and the example family shown on first open. */
+(function () {
+  const CATEGORIES = [
+    { id: 'birthday', name: 'Birthday' },
+    { id: 'love', name: 'Love & proposal' },
+    { id: 'marriage', name: 'Marriage' },
+    { id: 'child', name: 'Children' },
+    { id: 'firsts', name: 'Firsts' },
+    { id: 'school', name: 'School & college' },
+    { id: 'work', name: 'Work & career' },
+    { id: 'success', name: 'Success' },
+    { id: 'hardship', name: 'Hardship & failure' },
+    { id: 'loss', name: 'Loss' },
+    { id: 'friends', name: 'Friendship' },
+    { id: 'home', name: 'Home & roots' },
+    { id: 'travel', name: 'Travel' },
+    { id: 'festival', name: 'Festivals & faith' },
+    { id: 'health', name: 'Health' },
+    { id: 'everyday', name: 'Everyday life' }
+  ];
+
+  /* chapters follow the storyteller's age, so the timeline organises itself */
+  const CHAPTERS = [
+    { id: 'childhood', name: 'Childhood', from: 0, to: 12 },
+    { id: 'growing', name: 'Growing up', from: 13, to: 17 },
+    { id: 'becoming', name: 'Becoming myself', from: 18, to: 24 },
+    { id: 'building', name: 'Building a life', from: 25, to: 39 },
+    { id: 'steady', name: 'The steady years', from: 40, to: 59 },
+    { id: 'elder', name: 'Looking back', from: 60, to: 150 }
+  ];
+
+  const MOODS = {
+    '-3': 'One of the hardest days of my life',
+    '-2': 'A really difficult time',
+    '-1': 'A low moment',
+    '0': 'An ordinary, important day',
+    '1': 'A good day',
+    '2': 'A proud, happy time',
+    '3': 'One of the best days of my life'
+  };
+
+  const PROMPTS = {
+    childhood: [
+      'What is your earliest memory?',
+      'Describe the house you grew up in, room by room.',
+      'What did your mother cook that you still miss?',
+      'Who was your best friend as a child, and what did you get up to?',
+      'What were you most afraid of as a child?',
+      'What games did you play in the street?',
+      'What did your father do for work, and what did you think of it?',
+      'Tell the story of a time you got into real trouble.',
+      'What did a normal Sunday look like?',
+      'What was your favourite festival, and how did your family celebrate it?'
+    ],
+    growing: [
+      'Who was the teacher who changed how you saw yourself?',
+      'What was your first real failure, and how did you get through it?',
+      'What music did you play over and over?',
+      'What did you want to be when you grew up?',
+      'Tell me about your first crush.',
+      'What was a rule at home you hated then but understand now?',
+      'What did you do with your first money of your own?',
+      'When did you first feel like an adult?'
+    ],
+    becoming: [
+      'How did you choose your college or your first job?',
+      'Tell the story of the day you met the love of your life.',
+      'How did the proposal happen? Leave nothing out.',
+      'What was your wedding day really like, behind the photos?',
+      'What did your first salary buy?',
+      'Which friend from those years do you still think about?',
+      'What risk did you take that your parents disagreed with?',
+      'Where did you live on your own for the first time?'
+    ],
+    building: [
+      'Describe the day your first child was born.',
+      'What do you remember about your child’s first steps or first words?',
+      'What was the hardest year of your marriage, and what kept you together?',
+      'Tell me about a time money was really tight.',
+      'What was the proudest moment of your working life?',
+      'What did you get wrong as a young parent?',
+      'What did you sacrifice for the family that nobody saw?',
+      'Describe your child’s first day of school, from your side.',
+      'Which home was the happiest, and why?',
+      'Tell the story of a gift you gave that meant everything.'
+    ],
+    steady: [
+      'What do you know now about work that you wish you knew at 25?',
+      'How did it feel to watch your child leave home?',
+      'Tell the story of losing someone you loved.',
+      'What did your parents’ old age teach you?',
+      'What is a friendship you repaired, and how?',
+      'What would you do differently if you could start your career again?',
+      'When were you most scared for your family?'
+    ],
+    elder: [
+      'What did holding your first grandchild feel like?',
+      'What do you want your grandchildren to know about where they come from?',
+      'Which object in the house holds the most story? Tell it.',
+      'What are you still curious about?',
+      'What is the best advice you ever received?',
+      'What does a good life mean to you now?',
+      'If you could relive one day, which would it be?',
+      'What do you hope people say about you when you are gone?'
+    ]
+  };
+
+  const today = new Date();
+  const iso = d => d.toISOString().slice(0, 10);
+  const addYears = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setFullYear(d.getFullYear() + n); return iso(d); };
+
+  async function seedDemo(Store, Seal) {
+    const img = n => 'url:assets/img/' + n + '.jpg';
+    await Store.put('meta', {
+      id: 'profile', name: 'Raghav Menon', born: '1958-03-14', place: 'Kochi, Kerala',
+      motto: 'Work with your hands, keep your word, and never eat alone.', demo: true, createdAt: Date.now()
+    });
+    await Store.put('meta', { id: 'settings', theme: 'system', weeklyPrompt: true });
+
+    const people = [
+      { id: 'p_lakshmi', name: 'Lakshmi Menon', relation: 'Wife', born: '1961-07-02', color: '#8e2b3b', keeper: true },
+      { id: 'p_arjun', name: 'Arjun Menon', relation: 'Son', born: '1982-11-09', color: '#4d6380' },
+      { id: 'p_meera', name: 'Meera Menon', relation: 'Daughter', born: '1987-05-21', color: '#3f7a55' },
+      { id: 'p_aarav', name: 'Aarav Menon', relation: 'Grandson', born: '2008-11-20', color: '#9c7630', parent: 'p_arjun' },
+      { id: 'p_diya', name: 'Diya Menon', relation: 'Granddaughter', born: '2014-02-11', color: '#6b2d56', parent: 'p_arjun' }
+    ];
+    for (const p of people) await Store.put('people', p);
+
+    const E = (o) => Object.assign({ id: Store.uid('ev'), media: [], people: [], visibleTo: 'all', createdAt: Date.now(), precision: 'day' }, o);
+    const events = [
+      E({ title: 'Born in a rented room above the spice shop', date: '1958-03-14', category: 'birthday', mood: 1, place: 'Mattancherry, Kochi',
+        story: 'Amma used to say I arrived during the first rain of the year, and that the whole street smelled of wet pepper. Achan was at the shop downstairs and only came up when the neighbour banged on the floor with a broom.\n\nWe had one room, one window and one fan that worked when it felt like it. I did not know we were poor. I knew we were together.' }),
+      E({ title: 'My first bicycle was stolen the day I got it', date: '1967-06-01', precision: 'month', category: 'hardship', mood: -1, place: 'Kochi',
+        story: 'Achan saved for nine months for a second-hand Hercules. I left it outside the temple for ten minutes. When I came out, it was gone. I cried all the way home, ready to be beaten.\n\nHe did not shout. He walked me back to the temple and we searched every lane until dark. We never found it.',
+        lesson: 'Achan taught me that night that how you treat someone after a mistake matters more than the mistake.' }),
+      E({ title: 'I failed my tenth-standard maths exam', date: '1973-05-20', category: 'hardship', mood: -2, place: 'St. Albert’s School', media: [img('school')],
+        story: 'Thirty-one marks out of a hundred. The results were pasted on the school wall and my name was near the bottom. Boys I had laughed at were above me.\n\nI went home the long way, by the backwaters, and sat there until it was dark. I had decided I was stupid.',
+        lesson: 'Failing is an event, not a person. I had to fail at maths to learn how to study at all.' }),
+      E({ title: 'Passed the retake with a distinction', date: '1974-03-30', category: 'success', mood: 2, place: 'Kochi',
+        story: 'Joseph Sir gave me his evenings for free for one whole year. He made me explain every problem back to him as if he were the student. In March I scored 84. He bought me a cup of tea and said, "Now you know you can." I have kept that sentence for fifty years.' }),
+      E({ title: 'Munnar with the hostel gang', date: '1978-12-27', category: 'friends', mood: 2, place: 'Munnar', media: [img('friends')],
+        story: 'Six of us, one borrowed Ambassador, forty rupees between us. The car broke down twice. We slept in a tea estate shed and watched the sun come up over the hills.\n\nThree of those boys are still my brothers. Two are gone now. When I see this picture I can hear Thomas laughing.' }),
+      E({ title: 'Graduated in mechanical engineering', date: '1980-06-15', category: 'school', mood: 3, place: 'College of Engineering, Trivandrum', media: [img('graduation')],
+        story: 'First in our family to hold a degree. Achan wore his only good shirt and sat in the last row because he was shy of the professors. When my name was called I looked for him and he was standing on his chair.' }),
+      E({ title: 'First job: ₹850 a month at the steel plant', date: '1981-01-05', category: 'work', mood: 1, place: 'Bhilai',
+        story: 'I sent ₹500 home every month and lived on the rest. Night shifts, the heat of the furnace, and the best mentor of my life, Gupta-ji, who taught me that a machine always tells you what is wrong if you are patient enough to listen.' }),
+      E({ title: 'I proposed to Lakshmi at Marine Drive', date: '1981-12-18', category: 'love', mood: 3, place: 'Marine Drive, Kochi', people: ['p_lakshmi'],
+        story: 'I had rehearsed a speech for two weeks. When the moment came I forgot every word and just said, "Will you come with me to Bhilai? It is very hot there." She laughed so hard a fisherman turned around. Then she said yes.\n\nArjun, if you ever doubt yourself, remember your father proposed with a weather report.' }),
+      E({ title: 'Our wedding at the Guruvayur temple', date: '1982-02-04', category: 'marriage', mood: 3, place: 'Guruvayur', media: [img('wedding')], people: ['p_lakshmi'],
+        story: 'Two hundred guests, a borrowed car and a sadya that people still talk about. I wore the white shirt that is now in the cupboard. Lakshmi’s grandmother tied a thread on my wrist and told me, "Look after her, she is braver than you." She was right.' }),
+      E({ title: 'Arjun was born', date: '1982-11-09', category: 'child', mood: 3, place: 'Bhilai Steel Plant Hospital', media: [img('baby')], people: ['p_arjun', 'p_lakshmi'],
+        story: 'You were born at 4:40 in the morning during a power cut. The nurse brought you to me by the light of a torch. You were so small and so angry. I promised you, right there, that you would never have to leave the temple without your bicycle.' }),
+      E({ title: 'Arjun’s first steps', date: '1983-10-02', category: 'firsts', mood: 3, place: 'Quarter 14-B, Sector 6', media: [img('steps')], people: ['p_arjun'],
+        story: 'Four steps from the sofa to my knees, then you sat down and clapped for yourself. Your mother missed it because she was making tea, so you did it again for her. You have always liked an audience.' }),
+      E({ title: 'Bought our first motorcycle', date: '1985-04-14', category: 'firsts', mood: 2, place: 'Bhilai', media: [img('scooter')],
+        story: 'A second-hand Yezdi Roadking, black and loud. Lakshmi in the back, Arjun standing in front holding the handle. That bike took us to Kerala and back twice.' }),
+      E({ title: 'The plant closed and I lost my job', date: '1991-08-30', category: 'hardship', mood: -3, place: 'Bhilai',
+        story: 'One notice on the gate. Ten years of work, and they gave us two weeks. I hid it from Lakshmi for four days and left the house every morning in my uniform. I sat in the library pretending to read.\n\nWhen she found out she did not cry. She took out her gold bangles and put them on the table.',
+        lesson: 'Do not carry bad news alone. The four days I hid it were worse than the year of struggle that followed.' }),
+      E({ title: 'Started Menon Engineering Works with two lathes', date: '1993-01-15', category: 'success', mood: 2, place: 'Peenya, Bengaluru',
+        story: 'A rented shed, two second-hand lathes and one customer who paid late. Lakshmi did the books at night. Arjun swept the floor on Saturdays for one rupee. By 2001 we had fourteen people on the payroll.' }),
+      E({ title: 'Achan passed away', date: '1998-09-11', category: 'loss', mood: -3, place: 'Kochi',
+        story: 'I reached the hospital forty minutes too late. He had asked the nurse whether the train was on time. In his shirt pocket there was a folded newspaper cutting about my workshop.',
+        lesson: 'Say the thing now. I always thought there would be another visit to tell him he was my hero.' }),
+      E({ title: 'Meera’s first day at college', date: '2005-07-18', category: 'school', mood: 2, place: 'Pune', people: ['p_meera'],
+        story: 'She would not let me carry her bag into the hostel. I waited in the car for an hour after she went in, just in case. She never came back out. That is how it should be.' }),
+      E({ title: 'I became a grandfather', date: '2008-11-20', category: 'child', mood: 3, place: 'Bengaluru', media: [img('family')], people: ['p_aarav', 'p_arjun'],
+        story: 'Aarav, you were born on a Thursday, and you had your great-grandfather’s ears. Your father handed you to me and his hands were shaking, the same way mine did in 1982. Some things are inherited without a will.' }),
+      E({ title: 'Heart surgery, and a second chance', date: '2013-01-22', category: 'health', mood: -2, place: 'Narayana Health, Bengaluru',
+        story: 'Triple bypass at fifty-four. The night before, I wrote letters to all of you and hid them in the workshop drawer. I am glad you never had to read them then.',
+        lesson: 'Your health is the first thing you give your family. I learned to walk every morning, and I still do.' }),
+      E({ title: 'My 60th birthday and handing over the workshop', date: '2018-03-14', category: 'birthday', mood: 2, place: 'Bengaluru', media: [img('birthday')], people: ['p_arjun', 'p_meera', 'p_lakshmi', 'p_aarav', 'p_diya'],
+        story: 'Diya made the balloons and Aarav made a speech. I gave the workshop keys to Arjun at the end of the party. He tried to refuse. I told him a key is only useful if somebody turns it.' })
+    ];
+    for (const e of events) await Store.put('events', e);
+
+    const heirlooms = [
+      { id: 'h_watch', name: 'Achan’s HMT Janata wristwatch', era: '1964', kept: 'Steel almirah, top shelf, red cloth', photos: [img('watch')], bequeathTo: 'p_aarav',
+        story: 'My father bought this watch with his first bonus in 1964 and wore it every day for thirty-four years. It was on his wrist in the hospital. It still runs if you wind it every morning, which is exactly how he lived.\n\nAarav, wind it every morning. That is all I ask.' },
+      { id: 'h_shirt', name: 'The white shirt from my wedding', era: '1982', kept: 'Cupboard in the guest room, in the muslin bag', photos: [img('shirt')], bequeathTo: 'p_arjun',
+        story: 'Stitched by Abdul tailor near Jew Town for ₹35. I wore it at my wedding, at your naming ceremony, on the day I opened the workshop and on my 60th birthday. It no longer fits, but it has been in every important room of my life.' },
+      { id: 'h_tools', name: 'The first micrometer from the workshop', era: '1993', kept: 'Workshop office, glass case', photos: [], bequeathTo: 'p_meera',
+        story: 'Bought for ₹1,200 when we had ₹3,000 to our name. Every part we made in the first year was checked with this. Meera, you were the only one who ever asked how it worked.' },
+      { id: 'h_letters', name: 'Amma’s recipe notebook', era: '1955–1999', kept: 'Kitchen, behind the rice tin', photos: [img('letter')], bequeathTo: 'p_diya',
+        story: 'Sixty-two recipes in Malayalam, with notes in the margins like "Raghav likes extra coconut" and "do not tell anyone about the jaggery". The fish curry on page 14 is the reason every Sunday lunch of my life tasted like home.' }
+    ];
+    for (const h of heirlooms) await Store.put('heirlooms', h);
+
+    const L = async (o, payload) => {
+      const id = Store.uid('lt');
+      const sealed = await Seal.seal(id, payload);
+      await Store.put('letters', Object.assign({ id, sealedAt: Date.now() - 86400000 * 400, status: 'sealed', sealed, openedAt: null }, o));
+    };
+    await L({ to: 'p_aarav', title: 'For your 18th birthday', unlock: { type: 'age', age: 18 } }, {
+      body: 'My dear Aarav,\n\nIf you are reading this, you are eighteen, and I hope I am sitting next to you while you do.\n\nI want to tell you three things nobody told me at your age.\n\nOne: you will fail at something important. I failed maths. Your father failed his driving test twice. Failure is part of the family tradition. Take it as a teacher and not as a judge.\n\nTwo: the watch in the almirah is yours now. It belonged to my father. Wind it every morning. It will remind you that small habits are what hold a life together.\n\nThree: call your grandmother more than you think you need to.\n\nI am proud of you already, for things you have not done yet.\n\nYour Appooppan',
+      media: [img('watch')]
+    });
+    await L({ to: 'p_arjun', title: 'For the day you think you have failed', unlock: { type: 'milestone', label: 'When Arjun asks for it', keeper: 'p_lakshmi' } }, {
+      body: 'Arjun,\n\nIn 1991 I sat in a library for four days pretending to have a job. I want you to know that the man you admire was once that frightened.\n\nWhatever has happened, it is survivable. Go home and tell your family today.\n\nAchan', media: []
+    });
+    await L({ to: 'p_meera', title: 'On your wedding day', unlock: { type: 'milestone', label: 'On Meera’s wedding day', keeper: 'p_lakshmi' } }, {
+      body: 'Meera molu,\n\nYou were always the brave one. I have nothing to teach you about courage. I only want to say: choose kindness on the days you do not feel like it. That is the whole secret.\n\nAchan', media: []
+    });
+    await L({ to: 'p_diya', title: 'When you turn 21', unlock: { type: 'age', age: 21 } }, {
+      body: 'Diya,\n\nAmma’s recipe notebook is yours. Page 14. Extra coconut. Do not tell anyone about the jaggery.\n\nAppooppan', media: [img('letter')]
+    });
+    await L({ to: 'all', title: 'For the whole family, New Year 2030', unlock: { type: 'date', date: '2030-01-01' } }, {
+      body: 'To all of you,\n\nA new decade. Sit together tonight and each say one thing you are grateful for. I will be listening from wherever I am.\n\nRaghav', media: []
+    });
+  }
+
+  window.HeirloomData = { CATEGORIES, CHAPTERS, MOODS, PROMPTS, seedDemo, addYears };
+})();

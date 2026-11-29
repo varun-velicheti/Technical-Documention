@@ -1,0 +1,44 @@
+# Heirloom: a life, handed down
+
+A working web app where a parent or grandparent keeps their life story for their children and grandchildren:
+
+- **Life timeline:** birthdays, love and marriage, children's firsts, school and college, work, successes and failures, sorted into chapters of life by age.
+- **Ups & downs:** a graph of the whole life by how each memory felt, plus a wall of what the hard times taught.
+- **Heirlooms:** Dad's shirt, Grandpa's watch, Amma's recipe notebook. Each object gets a photo, a story, a voice recording and a person it goes to.
+- **Sealed letters:** encrypted messages that open on a date, on a birthday, or at a life moment confirmed by a trusted keeper.
+- **Story prompts:** 51 questions across six life chapters. Answer in writing or just talk; the voice recording is kept.
+- **Heir view:** see exactly what a son or grandson will see.
+- **Life book:** the archive typeset as a book to print or save as a PDF.
+- **Vault:** export everything as one file, restore it on another device, light or dark theme.
+
+It opens on an example family so you can see everything working. Press **Start my own vault** to begin your own.
+
+## Run it
+Serve this folder with any static server, for example:
+
+```bash
+cd heirloom && python3 -m http.server 8000
+```
+
+Then open http://localhost:8000. Voice recording, offline mode and home-screen install need `http://localhost` or `https://`. Opening `index.html` directly from disk works for everything else.
+
+To put it online for free, use GitHub Pages: repository **Settings → Pages → Deploy from branch**, then open `/heirloom/`.
+
+## Files
+| Path | What it is |
+|---|---|
+| `index.html` | App shell |
+| `assets/app.css` | All styles. Colour and font tokens are at the top. |
+| `assets/js/store.js` | On-device storage (IndexedDB), export and import, letter encryption (AES-256-GCM) |
+| `assets/js/seed.js` | Categories, life chapters, story prompts and the example family |
+| `assets/js/app.js` | Views, composers, voice recorder, life graph, letters, heir view, book |
+| `sw.js`, `manifest.webmanifest` | Offline support and install-to-home-screen |
+| `assets/img/` | Example photos from Unsplash (free to use) |
+| `STRATEGY.md` | Competitor analysis, feature roadmap, pricing and the plan to go live |
+| `_src/build_artifact.py` | Builds a single-page preview copy in `_artifact/` |
+
+## Limits of this version
+- Data stays in one browser on one device. Export regularly; cloud sync is part of the hosted version described in `STRATEGY.md`.
+- The app refuses to open sealed letters early, and they are encrypted at rest. Proof against someone who controls the device needs the time-lock service in the hosted version.
+- Live transcription while recording works in Chrome and Edge. Other browsers still record the audio.
+- Example names, stories and photos are placeholders.
