@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Heirloom</title>
+<meta name="description" content="Heirloom keeps a family's life stories, the objects that carry them, and sealed letters that open on the right day.">
+<meta name="theme-color" content="#0d9488">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&family=Caveat:wght@600;700&display=swap">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="rail" aria-label="Main navigation">
+    <a class="brand" href="#home"><span id="brand-slot"></span><b>Heirloom</b></a>
+    <button class="btn primary add-btn" id="add-btn" data-act="add"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Add something</button>
+    <nav class="nav" id="nav"></nav>
+    <div class="rail-foot"><button class="btn sm ghost size-btn" data-act="cycle-size" aria-label="Change text size"><span class="aa">Aa</span> Text size</button><div class="vault-chip" id="vault-chip"></div></div>
+  </aside>
+  <main class="main">
+    <div class="mobile-top"><a class="brand" href="#home"><span id="brand-slot-m"></span><b>Heirloom</b></a><span style="display:flex;gap:4px"><button class="btn sm ghost" data-act="cycle-size" aria-label="Change text size"><span class="aa">Aa</span></button><a class="btn sm ghost" href="#vault" aria-label="Settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></a></span></div>
+    <div id="view" aria-live="polite"><div class="page"><p class="muted">Opening Heirloom…</p></div></div>
+  </main>
+</div>
+<nav class="mobile-bar" id="mobile-bar" aria-label="Main navigation"></nav>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/seed.js"></script>
+<script src="assets/js/cloud.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
