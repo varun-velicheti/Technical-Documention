@@ -4,7 +4,7 @@
   "description": "Your life story, the objects that carry it, and sealed letters for the people you love.",
   "start_url": "./index.html#home",
   "display": "standalone",
-  "background_color": "#eceee9",
-  "theme_color": "#6b2d56",
+  "background_color": "#faf7f4",
+  "theme_color": "#f26419",
   "icons": [{ "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }

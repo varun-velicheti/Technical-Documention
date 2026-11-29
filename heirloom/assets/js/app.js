@@ -288,7 +288,8 @@
           ${S.viewAs ? '' : `<p class="muted" style="font-size:.82rem;margin-top:12px">Thin chapters are the ones your family knows least about. The weekly question leans toward them.</p>`}
         </div>
       </div>
-    </section>`;
+    </section>
+    ${who ? '' : `<p class="tagline">One life. Many moments. <span>One story to hand down.</span> <i>♡</i></p>`}`;
   };
 
   /* timeline */
@@ -302,7 +303,7 @@
     ev.forEach(e => { const d = Math.floor(Number(e.date.slice(0, 4)) / 10) * 10; (byDecade[d] = byDecade[d] || []).push(e); });
     const used = new Set(visibleEvents().map(e => e.category));
     return `
-    <header class="page-head"><div><span class="eyebrow">${esc(S.profile?.name)} · born ${esc(fmtDate(S.profile?.born))}</span><h1>My story</h1><p class="lede">Every memory in order, decade by decade. Gold marks the high points, blue the hard times and what they taught.</p></div>
+    <header class="page-head"><div><span class="eyebrow">${esc(S.profile?.name)} · born ${esc(fmtDate(S.profile?.born))}</span><h1>My story</h1><p class="lede">Every memory in order, decade by decade. Orange marks the high points, blue the hard times and what they taught.</p></div>
       <div class="toolbar"><button class="btn" data-act="play-reel">${icon('next')} Play the life reel</button>${S.viewAs ? '' : `<button class="btn primary" data-act="new-memory">${icon('plus')} Add a memory</button>`}</div></header>
     <div class="toolbar">
       <label class="search" style="flex:1;max-width:360px">${icon('search')}<span class="sr-only">Search memories</span><input id="tl-q" type="search" placeholder="Search stories, places, lessons" value="${esc(f.q)}"></label>
