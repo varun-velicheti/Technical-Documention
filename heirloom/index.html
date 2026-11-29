@@ -18,12 +18,13 @@
 <div class="shell">
   <aside class="rail" aria-label="Main navigation">
     <a class="brand" href="#home"><span id="brand-slot"></span><b>Heirloom</b></a>
+    <button class="btn primary add-btn" id="add-btn" data-act="add"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Add something</button>
     <nav class="nav" id="nav"></nav>
-    <div class="rail-foot"><div class="vault-chip" id="vault-chip"></div></div>
+    <div class="rail-foot"><button class="btn sm ghost size-btn" data-act="cycle-size" aria-label="Change text size"><span class="aa">Aa</span> Text size</button><div class="vault-chip" id="vault-chip"></div></div>
   </aside>
   <main class="main">
-    <div class="mobile-top"><a class="brand" href="#home"><span id="brand-slot-m"></span><b>Heirloom</b></a><a class="btn sm ghost" href="#vault" aria-label="Vault and privacy"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></a></div>
-    <div id="view" aria-live="polite"><div class="page"><p class="muted">Opening your vault…</p></div></div>
+    <div class="mobile-top"><a class="brand" href="#home"><span id="brand-slot-m"></span><b>Heirloom</b></a><span style="display:flex;gap:4px"><button class="btn sm ghost" data-act="cycle-size" aria-label="Change text size"><span class="aa">Aa</span></button><a class="btn sm ghost" href="#vault" aria-label="Settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></a></span></div>
+    <div id="view" aria-live="polite"><div class="page"><p class="muted">Opening Heirloom…</p></div></div>
   </main>
 </div>
 <nav class="mobile-bar" id="mobile-bar" aria-label="Main navigation"></nav>

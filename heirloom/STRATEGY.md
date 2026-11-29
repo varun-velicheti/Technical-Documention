@@ -106,6 +106,13 @@ It opens on an example family (Raghav Menon and his family) clearly marked as an
 
 ---
 
+### Ease of use (built)
+The main users are parents and grandparents, so the app is designed for someone who has never used it before:
+- one "Add something" button that offers four plain choices
+- every form split into short steps, with only the first required
+- plain names (Treasures, Future letters) and an "Only the year" option for dates
+- three text sizes, 44-pixel touch targets on phones, and a welcome tour with a getting-started checklist
+
 ## 3. Features people expect, and features that would delight them
 
 **Added after the second review of ideas (from a friend's research):**
