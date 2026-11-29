@@ -7,6 +7,7 @@ A working web app where a parent or grandparent keeps their life story for their
 - **Treasures:** Dad's shirt, Grandpa's watch, Amma's recipe notebook. Each object gets a photo, a story, a voice recording and a person it goes to.
 - **Future letters:** encrypted messages that open on a date, on a birthday, or at a life moment confirmed by a trusted keeper.
 - **A lifetime of letters:** a birthday ladder (1, 5, 10, 13, 18, 21, 25, 30, 40, 50). Write them today, and each opens on its birthday.
+- **Flagship gift templates:** A journey from 1 to 100 (a photo for every age, with future ages locked until that birthday), Our love story (how we met to forever), Forever together (the marriage year by year, from the wedding day to the golden jubilee), Welcome to the world, My achievement journey and Our new home story. Each chapter has its own photo slots and a few words.
 - **Gifts:** 17 occasion templates (birthday life journey, welcome to the world, love story, anniversary, graduation and more). Each opens like a present in seven parts: welcome, story, milestones, gallery, messages, future chapters and surprises.
 - **Story prompts:** 51 questions across six life chapters. Answer in writing or just talk; the voice recording is kept and transcribed in English or one of eight Indian languages. Photos and videos both work everywhere.
 - **Life reel, life in weeks, life in numbers:** the whole life as a slideshow with music, as one square per week, and as statistics that point out the longest gaps in the story.

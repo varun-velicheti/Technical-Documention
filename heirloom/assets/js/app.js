@@ -1014,13 +1014,14 @@
     const gs = visibleGifts();
     const surprises = g => (g.moments || []).filter(m => m.surprise).length;
     return `
-    <header class="page-head"><div><span class="eyebrow">For a birthday, a wedding, a new home</span><h1>Gifts</h1><p class="lede">Turn your memories, photos, voice and sealed letters into a gift someone opens like a present. Each gift has seven parts: a welcome, your story, milestones, a gallery, messages from the family, future chapters that unlock later, and a few surprises.</p></div></header>
-    ${gs.length ? `<div class="objects">${gs.map(g => { const t = tmpl(g.template); const p = person(g.to); return `<button class="obj" data-act="open-gift" data-id="${g.id}" style="border-top:4px solid ${esc(t.accent)}">
+    <header class="page-head"><div><span class="eyebrow">For a birthday, a wedding, a new home</span><h1>Gifts</h1><p class="lede">Turn your photos, memories and future letters into a gift someone opens like a present. Pick a template, add photos to each chapter, and we put it together.</p></div></header>
+    ${gs.length ? `<div class="sec-head" style="margin:0"><h2>${S.viewAs ? 'Gifts for you' : 'Your gifts'}</h2></div><div class="objects">${gs.map(g => { const t = tmpl(g.template); const p = person(g.to); return `<button class="obj" data-act="open-gift" data-id="${g.id}" style="border-top:4px solid ${esc(t.accent)}">
       <div class="ph" ${g.photos?.[0] ? `data-media="${esc(g.photos[0])}" data-alt="${esc(g.title)}"` : ''}>${g.photos?.[0] ? '' : `<div class="monogram"><span>${esc(g.title[0])}</span></div>`}<span class="museum-tag">${esc(t.occasion)}</span></div>
       <div class="body"><h3>${esc(g.title)}</h3><p class="muted" style="font-size:.88rem">For ${esc(p?.name || 'someone')} · from ${esc(g.from)}${g.date ? ' · ' + esc(fmtDate(g.date)) : ''}</p>
       <div class="to">${icon('gift')} ${[g.milestones?.length ? g.milestones.length + ' milestones' : '', g.messages?.length ? g.messages.length + ' messages' : '', surprises(g) ? surprises(g) + (surprises(g) === 1 ? ' surprise' : ' surprises') : ''].filter(Boolean).join(' · ') || 'Open it'}</div></div></button>`; }).join('')}</div>` : `<div class="empty">${S.viewAs ? 'No gifts for you yet.' : 'No gifts yet. Pick a template below.'}</div>`}
-    ${S.viewAs ? '' : `<section><div class="sec-head"><h2>Start from a template</h2><span class="muted" style="font-size:.85rem">${GIFT_TEMPLATES.length} occasions</span></div>
-      <div class="templates">${GIFT_TEMPLATES.map(t => `<button class="tmpl" data-act="new-gift" data-tmpl="${t.id}" style="--g:${esc(t.accent)}"><span class="eyebrow">${esc(t.occasion)}</span><b>${esc(t.name)}</b><small>${esc(t.storyHint)}</small></button>`).join('')}</div></section>`}`;
+    ${S.viewAs ? '' : flagshipSection()}
+    ${S.viewAs ? '' : `<section><div class="sec-head"><h2>More occasions</h2><span class="muted" style="font-size:.85rem">${GIFT_TEMPLATES.filter(t => !t.flagship).length} templates</span></div>
+      <div class="templates">${GIFT_TEMPLATES.filter(t => !t.flagship).map(t => `<button class="tmpl" data-act="new-gift" data-tmpl="${t.id}" style="--g:${esc(t.accent)}"><span class="eyebrow">${esc(t.occasion)}</span><b>${esc(t.name)}</b><small>${esc(t.storyHint)}</small></button>`).join('')}</div></section>`}`;
   };
 
   function repeater(id, rows, rowHtml, addLabel) {
@@ -1042,7 +1043,7 @@
   function giftComposer(existing, templateId) {
     const t0 = tmpl(existing ? existing.template : templateId);
     const firstTo = S.people.find(p => !p.passed);
-    const g = existing ? JSON.parse(JSON.stringify(existing)) : { id: Store.uid('gift'), template: t0.id, title: fillT(t0.title, firstTo), to: firstTo?.id || '', from: firstName(S.profile?.name), date: '', greeting: fillT(t0.greeting, firstTo), story: '', milestones: [{}, {}], memoryIds: [], photos: [], messages: [{}], moments: [{}, { surprise: true }], createdAt: Date.now() };
+    const g = existing ? JSON.parse(JSON.stringify(existing)) : { id: Store.uid('gift'), template: t0.id, start: t0.startFromBirth ? (firstTo?.born || '') : '', chapters: {}, title: fillT(t0.title, firstTo), to: firstTo?.id || '', from: firstName(S.profile?.name), date: '', greeting: fillT(t0.greeting, firstTo), story: '', milestones: [{}, {}], memoryIds: [], photos: [], messages: [{}], moments: [{}, { surprise: true }], createdAt: Date.now() };
     const m = modal({
       title: existing ? 'Edit gift' : `New gift: ${t0.name}`, wide: true,
       body: `
@@ -1051,9 +1052,14 @@
         <div class="grid3"><label class="field"><span>For</span><select id="g-to">${S.people.filter(p => !p.passed || p.id === g.to).map(p => `<option value="${p.id}" ${g.to === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select><small>Not listed? Add them on the Family page.</small></label>
         <label class="field"><span>From</span><input id="g-from" value="${esc(g.from)}"></label>
         <label class="field"><span>Date of the occasion</span><input id="g-date" type="date" value="${esc(g.date)}"></label></div>
+        ${t0.startLabel ? `<label class="field" style="max-width:320px"><span>${esc(t0.startLabel)}</span><input id="g-start" type="date" value="${esc(g.start || '')}"><small>Each chapter is dated from this. Future chapters stay locked until their day.</small></label>` : ''}
         <label class="field"><span>Title</span><input id="g-title" value="${esc(g.title)}"></label>
         <label class="field"><span>First words they will see</span><input id="g-greet" value="${esc(g.greeting)}"></label>
       </section>
+      ${t0.chapters ? `<section class="step" data-title="${esc(t0.journey)}">
+        <p class="muted">Add photos and a few words to each chapter. Skip any you do not have yet; you can come back later.</p>
+        <div class="chapters-edit">${t0.chapters.map((ch, i) => chapterCard(g, ch, i)).join('')}</div>
+      </section>` : ''}
       <section class="step" data-title="Your story">
         <label class="field"><span>The story behind this gift</span><textarea id="g-story" class="story" placeholder="${esc(t0.storyHint)}">${esc(g.story)}</textarea></label>
         <div class="field"><span>Important dates</span>${repeater('g-ms', g.milestones || [], msRow, 'Add a date')}
@@ -1071,10 +1077,11 @@
     });
     mountPhotos(m, g.photos);
     const getMs = mountRepeater(m, 'g-ms', msRow), getMsg = mountRepeater(m, 'g-msg', msgRow), getMom = mountRepeater(m, 'g-mom', momRow);
+    const getCh = mountChapters(m, g, t0);
     makeSteps(m, { alwaysFinal: !!existing, validate: i => { if (i === 0 && !$('#g-title', m).value.trim()) { toast('Give the gift a title.'); return false; } } });
     $$('[data-mem]', m).forEach(c => { const tg = () => c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') !== 'true'); c.onclick = tg; c.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tg(); } }; });
     const toSel = $('#g-to', m);
-    if (toSel && !existing) toSel.onchange = () => { const p = person(toSel.value); $('#g-title', m).value = fillT(t0.title, p); $('#g-greet', m).value = fillT(t0.greeting, p); };
+    if (toSel && !existing) toSel.onchange = () => { const p = person(toSel.value); $('#g-title', m).value = fillT(t0.title, p); $('#g-greet', m).value = fillT(t0.greeting, p); if (t0.startFromBirth && $('#g-start', m) && p?.born) { $('#g-start', m).value = p.born; $('#g-start', m).dispatchEvent(new Event('input')); } };
     $('[data-cancel]', m).onclick = m.close;
     const del = $('[data-del]', m);
     if (del) del.onclick = () => { m.close(); confirmBox('This gift will be deleted. The memories and letters in it stay.', 'Delete gift', async () => { await Store.del('gifts', g.id); await load(); render(); }); };
@@ -1083,7 +1090,7 @@
       if (!title) { toast('Give the gift a title.'); return; }
       Object.assign(g, {
         to: toSel.value, from: $('#g-from', m).value.trim(), date: $('#g-date', m).value, title, greeting: $('#g-greet', m).value.trim(), story: $('#g-story', m).value.trim(),
-        milestones: getMs(), messages: getMsg().filter(x => x.text), moments: getMom(), memoryIds: $$('[data-mem][aria-pressed=true]', m).map(c => c.dataset.mem), updatedAt: Date.now()
+        milestones: getMs(), messages: getMsg().filter(x => x.text), moments: getMom(), chapters: getCh(), start: $('#g-start', m)?.value || '', memoryIds: $$('[data-mem][aria-pressed=true]', m).map(c => c.dataset.mem), updatedAt: Date.now()
       });
       await Store.put('gifts', g); await load(); m.close(); toast(existing ? 'Gift saved' : 'Gift created. Open it to see what they will see.'); go('gifts');
     };
@@ -1093,13 +1100,14 @@
   async function openGift(id) {
     const g = S.gifts.find(x => x.id === id); if (!g) return;
     const t = tmpl(g.template), p = person(g.to);
+    const SECS = giftSections(g);
     const stage = document.createElement('div');
     stage.className = 'gift-stage';
     stage.style.setProperty('--g', t.accent);
     stage.setAttribute('role', 'dialog'); stage.setAttribute('aria-modal', 'true'); stage.setAttribute('aria-label', g.title);
     stage.innerHTML = `<div class="gift-top"><span class="eyebrow">${esc(t.occasion)} · for ${esc(p?.name || '')}</span><span class="sp"></span>${S.viewAs ? '' : `<button class="btn sm" data-gedit>${icon('edit')} Edit</button>`}<button class="btn sm ghost" data-gclose aria-label="Close">${icon('x')}</button></div>
       <div class="gift-intro"><button class="giftbox" aria-label="Open the gift"><span class="box"></span><span class="lid"></span><span class="ribbon-v"></span><span class="bow"><i></i><i></i></span></button><h2>${esc(g.title)}</h2><p class="muted">A gift from ${esc(g.from)}. Tap the box to open it.</p></div>
-      <div class="gift-body" hidden><nav class="gift-nav" aria-label="Gift sections">${GIFT_SECTIONS.map(([k, l], i) => `<button data-sec="${k}"><span class="mono">${i + 1}</span>${l}</button>`).join('')}</nav><div class="gift-main"><div class="gift-sec" id="gift-sec"></div><div class="gift-pager"><button class="btn" data-gprev>${icon('back')} Previous</button><span class="sp"></span><button class="btn primary" data-gnext>Next</button></div></div></div>`;
+      <div class="gift-body" hidden><nav class="gift-nav" aria-label="Gift sections">${SECS.map(([k, l], i) => `<button data-sec="${k}"><span class="mono">${i + 1}</span>${l}</button>`).join('')}</nav><div class="gift-main"><div class="gift-sec" id="gift-sec"></div><div class="gift-pager"><button class="btn" data-gprev>${icon('back')} Previous</button><span class="sp"></span><button class="btn primary" data-gnext>Next</button></div></div></div>`;
     document.body.appendChild(stage);
     document.body.style.overflow = 'hidden';
     const close = () => { stage.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', onKey); };
@@ -1109,20 +1117,21 @@
     const ed = $('[data-gedit]', stage); if (ed) ed.onclick = () => { close(); giftComposer(g); };
     let cur = 0;
     const show = async i => {
-      cur = Math.max(0, Math.min(GIFT_SECTIONS.length - 1, i));
+      cur = Math.max(0, Math.min(SECS.length - 1, i));
       $$('.gift-nav button', stage).forEach((b, j) => b.setAttribute('aria-current', j === cur ? 'step' : 'false'));
       const sec = $('#gift-sec', stage);
-      sec.innerHTML = await giftSection(g, GIFT_SECTIONS[cur][0], p);
+      sec.innerHTML = await giftSection(g, SECS[cur][0], p);
       sec.classList.remove('in'); void sec.offsetWidth; sec.classList.add('in');
       await hydrateMedia(sec);
       $('[data-gprev]', stage).disabled = cur === 0;
-      $('[data-gnext]', stage).innerHTML = cur === GIFT_SECTIONS.length - 1 ? 'Close the gift' : `Next: ${GIFT_SECTIONS[cur + 1][1]} ${icon('next')}`;
+      $('[data-gnext]', stage).innerHTML = cur === SECS.length - 1 ? 'Close the gift' : `Next: ${SECS[cur + 1][1]} ${icon('next')}`;
       $('.gift-main', stage).scrollTop = 0;
+      $$('.pol', sec).forEach(b => b.onclick = () => openChapter(g, b.dataset.ch));
       $$('.flip', sec).forEach(f => f.onclick = () => { f.classList.add('revealed'); f.setAttribute('aria-label', 'Surprise revealed'); });
     };
     $$('.gift-nav button', stage).forEach((b, j) => b.onclick = () => show(j));
     $('[data-gprev]', stage).onclick = () => show(cur - 1);
-    $('[data-gnext]', stage).onclick = () => cur === GIFT_SECTIONS.length - 1 ? close() : show(cur + 1);
+    $('[data-gnext]', stage).onclick = () => cur === SECS.length - 1 ? close() : show(cur + 1);
     const box = $('.giftbox', stage);
     box.onclick = () => {
       box.classList.add('opening');
@@ -1144,6 +1153,7 @@
         .filter(x => x.date || x.title).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
       return `<span class="eyebrow">Milestones</span><h2>The important days</h2>${items.length ? `<ol class="g-ms">${items.map(x => `<li><span class="mono">${esc(x.date ? fmtDate(x.date) : '')}</span><b>${esc(x.title)}</b>${x.text ? `<p class="muted">${esc(x.text)}</p>` : ''}${x.kind === 'e' ? `<button class="btn sm ghost" style="padding-left:0;align-self:flex-start" data-act="view-memory" data-id="${x.id}">Read the full memory →</button>` : ''}</li>`).join('')}</ol>` : none('No milestones yet.')}`;
     }
+    if (key === 'journey') return journeySection(g);
     if (key === 'gallery') return `<span class="eyebrow">Gallery</span><h2>Photos and videos</h2>${g.photos?.length ? `<div class="gallery g-gallery" style="margin-top:16px">${g.photos.map(r => `<div class="g" data-media="${esc(r)}"></div>`).join('')}</div>` : none('No photos yet.')}`;
     if (key === 'messages') return `<span class="eyebrow">Letters and messages</span><h2>From the people who love you</h2>${g.messages?.length ? `<div class="notes">${g.messages.map(x => `<figure class="note"><blockquote>${esc(x.text)}</blockquote><figcaption>— ${esc(x.from || 'Someone who loves you')}</figcaption></figure>`).join('')}</div>` : none('No messages yet.')}`;
     if (key === 'future') {
@@ -1434,6 +1444,101 @@
     applyTheme();
   }
 
+  /* ---------------- flagship chapters ---------------- */
+  const chapterUnlock = (g, ch) => (ch.unit && g.start ? addYears(g.start, ch.n) : null);
+  const chapterBadge = (ch, i) => ch.unit === 'age' ? `Age ${ch.n}` : ch.unit === 'year' ? (ch.n === 0 ? 'The day' : `Year ${ch.n}`) : String(i + 1);
+  const trunc = (t, n) => { t = String(t || ''); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
+  const giftSections = g => {
+    const t = tmpl(g.template);
+    const has = t.chapters && Object.values(g.chapters || {}).some(d => d && (d.photos?.length || d.text));
+    const list = GIFT_SECTIONS.slice();
+    if (has) list.splice(2, 0, ['journey', t.journey]);
+    return list;
+  };
+
+  function chapterCard(g, ch, i) {
+    const d = (g.chapters || {})[ch.k] || {};
+    return `<div class="ch-card" data-ch="${ch.k}">
+      <div class="ch-top"><span class="ch-badge">${esc(chapterBadge(ch, i))}</span><div style="min-width:0"><b>${esc(ch.title)}</b><small>${esc(ch.hint)}</small></div></div>
+      <span class="ch-when" data-when></span>
+      <div class="gallery"></div><div class="drop ch-drop" role="button" tabindex="0">${icon('image')}<b>Add photos</b></div><input type="file" accept="image/*,video/*" multiple hidden>
+      <textarea class="input ch-text" rows="2" placeholder="A few words about this chapter">${esc(d.text || '')}</textarea>
+    </div>`;
+  }
+  function mountChapters(m, g, t) {
+    if (!t.chapters) return () => {};
+    g.chapters = g.chapters || {};
+    $$('.ch-card', m).forEach(card => {
+      const k = card.dataset.ch;
+      g.chapters[k] = g.chapters[k] || { photos: [], text: '' };
+      g.chapters[k].photos = g.chapters[k].photos || [];
+      mountPhotos(card, g.chapters[k].photos);
+    });
+    const updWhen = () => {
+      const start = $('#g-start', m)?.value;
+      $$('.ch-card', m).forEach(card => {
+        const ch = t.chapters.find(c => c.k === card.dataset.ch), el = $('[data-when]', card);
+        const u = start && ch.unit ? addYears(start, ch.n) : null;
+        const future = u && u > todayISO();
+        el.innerHTML = u ? (future ? `${icon('lock')} Opens on ${esc(fmtDate(u))}` : esc(fmtDate(u))) : '';
+        el.classList.toggle('future', !!future);
+        $('.ch-text', card).placeholder = future ? 'A message they will read on this day' : 'A few words about this chapter';
+      });
+    };
+    const st = $('#g-start', m); if (st) st.addEventListener('input', updWhen);
+    updWhen();
+    return () => {
+      const out = {};
+      $$('.ch-card', m).forEach(card => {
+        const k = card.dataset.ch, text = $('.ch-text', card).value.trim(), photos = g.chapters[k].photos;
+        if (text || photos.length) out[k] = { photos, text };
+      });
+      return out;
+    };
+  }
+
+  function journeySection(g) {
+    const t = tmpl(g.template);
+    const items = t.chapters.map((ch, i) => ({ ch, i, d: (g.chapters || {})[ch.k] })).filter(x => x.d && (x.d.photos?.length || x.d.text));
+    const lockedCount = items.filter(x => { const u = chapterUnlock(g, x.ch); return u && u > todayISO(); }).length;
+    return `<span class="eyebrow">${esc(t.journey)}</span><h2>${t.id === 'life-journey' ? 'A photo for every age' : t.id === 'anniversary' ? 'Your marriage, year by year' : 'Chapter by chapter'}</h2>
+      <p class="muted" style="margin-top:6px">${items.length} chapters${lockedCount ? `, ${lockedCount} still locked until their day` : ''}. Select one to open it.</p>
+      <div class="journey"><div class="journey-track">${items.map(({ ch, i, d }) => {
+        const u = chapterUnlock(g, ch), locked = !!(u && u > todayISO()), left = locked ? untilParts(u) : null;
+        return `<button class="pol ${locked ? 'locked' : ''}" data-ch="${ch.k}"><span class="pol-photo" ${!locked && d.photos?.[0] ? `data-media="${esc(d.photos[0])}"` : ''}>${locked ? `<span class="pol-lock">${icon('lock')}<small>Opens ${esc(fmtDate(u))}</small></span>` : d.photos?.[0] ? '' : `<span class="pol-quote">“${esc(trunc(d.text, 80))}”</span>`}</span>
+          <span class="pol-badge">${esc(chapterBadge(ch, i))}</span><b>${esc(ch.title)}</b><small class="mono">${locked ? `${left.y ? left.y + 'y ' : ''}${left.d}d to go` : u ? esc(fmtDate(u)) : ''}</small></button>`;
+      }).join('')}</div></div>`;
+  }
+  async function openChapter(g, k) {
+    const t = tmpl(g.template), i = t.chapters.findIndex(c => c.k === k), ch = t.chapters[i], d = (g.chapters || {})[k];
+    if (!ch || !d) return;
+    const u = chapterUnlock(g, ch);
+    if (u && u > todayISO()) { toast(`This chapter is locked until ${fmtDate(u)}.`); return; }
+    const m = modal({
+      title: `${chapterBadge(ch, i)} · ${ch.title}`, wide: true,
+      body: `${d.photos?.[0] ? `<div class="detail-hero" data-media="${esc(d.photos[0])}"></div>` : ''}
+        ${u ? `<span class="eyebrow">${esc(fmtDate(u))}</span>` : ''}<h2>${esc(ch.title)}</h2>
+        ${d.text ? `<p class="detail-story">${esc(d.text)}</p>` : ''}
+        ${d.photos?.length > 1 ? `<div class="gallery">${d.photos.slice(1).map(r => `<div class="g" data-media="${esc(r)}"></div>`).join('')}</div>` : ''}`,
+      foot: `<button class="btn primary" data-x>Close</button>`
+    });
+    await hydrateMedia(m);
+    $('[data-x]', m).onclick = m.close;
+  }
+
+  function flagshipSection() {
+    const flags = GIFT_TEMPLATES.filter(t => t.flagship).sort((a, b) => a.flagship - b.flagship);
+    return `<section><div class="sec-head"><div><span class="eyebrow">Flagship templates</span><h2 style="margin-top:4px">Our most loved gifts</h2></div></div>
+      <div class="flagships">${flags.map(t => {
+        const ex = S.gifts.find(g => g.template === t.id);
+        const chips = t.chapters.slice(0, t.chapters[0].unit ? 7 : 4).map((c, i) => `<span>${esc(c.unit ? chapterBadge(c, i) : c.title)}</span>`).join('');
+        const more = t.chapters.length - (t.chapters[0].unit ? 7 : 4);
+        return `<article class="flag" style="--g:${esc(t.accent)}"><div class="flag-cover" data-media="url:assets/img/${esc(t.cover)}.jpg" data-alt="${esc(t.name)}"><span class="flag-occ">${esc(t.occasion)}</span></div>
+          <div class="flag-body"><h3>${esc(t.name)}</h3><p>${esc(t.blurb)}</p><div class="flag-ch">${chips}${more > 0 ? `<span>+${more} more</span>` : ''}</div>
+          <div class="toolbar"><button class="btn primary" data-act="new-gift" data-tmpl="${t.id}">Use this template</button>${ex ? `<button class="btn" data-act="open-gift" data-id="${ex.id}">See an example</button>` : ''}</div></div></article>`;
+      }).join('')}</div></section>`;
+  }
+
   /* ---------------- people & profile ---------------- */
   const COLORS = ['#6b2d56', '#4d6380', '#3f7a55', '#9c7630', '#8e2b3b', '#2f6f73', '#5b4b8a'];
   function personComposer(existing) {
@@ -1556,7 +1661,7 @@
     await Store.init();
     let profile = await Store.get('meta', 'profile');
     /* the example family is refreshed when it gains new content; a real vault is never touched */
-    const DEMO_VERSION = 3;
+    const DEMO_VERSION = 4;
     const mark = await Store.get('meta', 'demo-version');
     if (!profile || (profile.demo && (!mark || mark.v < DEMO_VERSION))) {
       await Store.clear(); await seedDemo(Store, Seal);

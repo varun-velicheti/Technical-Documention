@@ -141,6 +141,33 @@
     { id: 'pet', name: 'My pet’s life story', occasion: 'Pet birthday or memorial', title: '{first}’s Life Story', greeting: 'The best friend who never needed words.', accent: '#8a6d3b', storyHint: 'The day they came home and every silly habit since.' }
   ];
 
+  /* flagship templates: each has its own chapters, and every chapter has room for photos and words */
+  const A = (n, title, hint) => ({ k: 'a' + n, n, unit: 'age', title, hint });
+  const Y = (n, title, hint) => ({ k: 'y' + n, n, unit: 'year', title, hint });
+  const C = (k, title, hint) => ({ k, title, hint });
+  const FLAGSHIP = {
+    'life-journey': { flagship: 1, name: 'A journey from 1 to 100', occasion: 'Birthday', cover: 'birthday', journey: 'From 1 to 100', startLabel: 'Their birth date', startFromBirth: true,
+      blurb: 'A photo for every age, from their first year to their hundredth. Future ages hold messages that open on that birthday.',
+      chapters: [A(1, 'Your first year', 'Their first photo, first smile, the day you brought them home.'), A(5, 'The curious you', 'The questions, the games, the funny things they said.'), A(10, 'Your growing dreams', 'What they loved and wanted to be.'), A(13, 'A note for your teen years', 'What you want them to know as a teenager.'), A(16, 'Sweet sixteen', 'Who they are becoming.'), A(18, 'Stepping into adulthood', 'Freedom, choices, and what home will always mean.'), A(21, 'Life and career advice', 'What you learned about work and money.'), A(25, 'Finding your way', 'Love, friends, and being brave.'), A(30, 'Our dreams for you', 'What you hope they have found.'), A(40, 'Wisdom for a bigger life', 'Family, health and what lasts.'), A(50, 'A look back with pride', 'Look back with them on the whole road.'), A(60, 'Your diamond years', 'A message for their sixtieth.'), A(75, 'Three quarters of a century', 'A message across the generations.'), A(100, 'A legacy of your life', 'For their hundredth birthday.')] },
+    'love-story': { flagship: 2, name: 'Our love story', occasion: 'Marriage', cover: 'love', journey: 'Our chapters', startLabel: 'Wedding date',
+      blurb: 'From the first meeting to forever, one chapter at a time, each with its photos and the story behind it.',
+      chapters: [C('met', 'How we met', 'Where, when, and what you first noticed.'), C('date', 'Our first date', 'Where you went and what you talked about.'), C('fell', 'Falling in love', 'The moment you knew.'), C('family', 'Meeting the families', 'The nervous lunch, the blessing.'), C('propose', 'The proposal', 'Every detail, even the parts that went wrong.'), C('engaged', 'Our engagement', 'The ring, the ceremony, the people.'), C('wedding', 'Our wedding day', 'The rituals, the food, the dance.'), C('honeymoon', 'The honeymoon', 'Where you went and what you will never forget.'), C('home', 'Our first home', 'The first night, the first fight, the first meal you cooked.'), C('forever', 'Forever', 'What you promise each other now.')] },
+    'anniversary': { flagship: 3, name: 'Forever together', occasion: 'Wedding anniversary', cover: 'rings', journey: 'Year by year', startLabel: 'Wedding date',
+      blurb: 'Your marriage year by year, from the wedding day to the golden jubilee. Future anniversaries hold messages that open on the day.',
+      chapters: [Y(0, 'Our wedding day', 'The day it all began.'), Y(1, 'Our first year', 'Paper anniversary. The first home, the first habits.'), Y(5, 'Five years', 'Wood anniversary. What you built together.'), Y(10, 'Ten years', 'Tin anniversary. The hard years and the good ones.'), Y(15, 'Fifteen years', 'Crystal anniversary.'), Y(20, 'Twenty years', 'China anniversary.'), Y(25, 'Silver jubilee', 'Twenty-five years together.'), Y(30, 'Pearl anniversary', 'Thirty years.'), Y(40, 'Ruby anniversary', 'Forty years.'), Y(50, 'Golden jubilee', 'Fifty years together.'), Y(60, 'Diamond jubilee', 'Sixty years.')] },
+    'welcome': { flagship: 4, cover: 'baby', journey: 'Your firsts', startLabel: 'Birth date', startFromBirth: true,
+      blurb: 'The first day, the first smile, the first steps. A baby book they can open for the rest of their life.',
+      chapters: [C('wait', 'Waiting for you', 'The months before, the hopes, the preparations.'), C('arrived', 'The day you arrived', 'Time, place, weight, and who was there.'), C('name', 'Your name and why', 'How you chose it.'), C('smile', 'Your first smile', 'Who got it first.'), C('word', 'Your first word', 'What it was, and who was proud.'), C('steps', 'Your first steps', 'Where and when.'), C('food', 'Your first food', 'The first taste and the face you made.'), C('bday', 'Your first birthday', 'The party, the cake, the people.')] },
+    'graduation': { flagship: 5, cover: 'graduation', journey: 'The road here', startLabel: 'Graduation date',
+      blurb: 'Every step from the first day of school to the graduation stage, and a word for what comes next.',
+      chapters: [C('first', 'First day of school', 'The uniform, the tears, the tiffin.'), C('primary', 'Primary school', 'Friends, teachers, report cards.'), C('board', 'Board exams', 'The pressure and how they handled it.'), C('choice', 'Choosing a path', 'How they decided what to study.'), C('college', 'College days', 'The hostel, the friends, the late nights.'), C('hard', 'The hardest semester', 'When it nearly went wrong.'), C('grad', 'Graduation day', 'The stage, the cap, the proud faces.'), C('next', 'What comes next', 'Your hopes for the next chapter.')] },
+    'home': { flagship: 6, cover: 'house', journey: 'Building our home', startLabel: 'Moving-in date',
+      blurb: 'From a dream on paper to the griha pravesh. Every stage of the house, with the photos and the sacrifices behind it.',
+      chapters: [C('dream', 'The dream', 'When you first imagined it.'), C('save', 'Saving up', 'What you gave up to make it happen.'), C('find', 'Finding the place', 'The search and the moment you knew.'), C('ground', 'Breaking ground', 'The bhoomi puja and the first brick.'), C('build', 'Building it', 'The delays, the decisions, the visits to the site.'), C('keys', 'Getting the keys', 'Holding them for the first time.'), C('griha', 'Griha pravesh', 'The puja, the milk boiling over, the guests.'), C('first', 'Our first night', 'Sleeping in the new home.')] },
+    'reasons': { cover: 'hearts' }, 'legacy': { cover: 'siblings' }, 'parents': { cover: 'family' }, 'friendship': { cover: 'friends' }, 'mother': { cover: 'letter' }
+  };
+  GIFT_TEMPLATES.forEach(t => Object.assign(t, FLAGSHIP[t.id] || {}));
+
   const today = new Date();
   const iso = d => d.toISOString().slice(0, 10);
   const addYears = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setFullYear(d.getFullYear() + n); return iso(d); };
@@ -267,7 +294,17 @@
     /* occasion gifts */
     const ev = t => (events.find(e => e.title.startsWith(t)) || {}).id;
     await Store.put('gifts', {
-      id: 'g_anniv', template: 'anniversary', title: 'Forever Together: 44 Years', to: 'p_lakshmi', from: 'Raghav', date: '2026-02-04',
+      id: 'g_anniv', template: 'anniversary', title: 'Forever Together: 44 Years', to: 'p_lakshmi', from: 'Raghav', date: '2026-02-04', start: '1982-02-04',
+      chapters: {
+        y0: { photos: [img('wedding')], text: 'Guruvayur, 4 February 1982. Two hundred guests, a borrowed car, and you, braver than me.' },
+        y1: { photos: [img('baby')], text: 'Our first year gave us Arjun, born during a power cut in Bhilai.' },
+        y5: { photos: [img('scooter')], text: 'The Yezdi, the three of us, and two trips to Kerala and back.' },
+        y10: { photos: [], text: 'The year the plant closed. You put your bangles on the table. We started again.' },
+        y25: { photos: [img('family')], text: 'Silver jubilee, with Arjun and Meera grown, and Aarav on the way.' },
+        y40: { photos: [img('rings')], text: 'Ruby. Forty years, and you still laugh at my proposal.' },
+        y50: { photos: [], text: 'Lakshmi, if we reach fifty, I want you to know I would propose with a weather report all over again.' },
+        y60: { photos: [], text: 'Sixty years. Whoever reads this, we made it.' }
+      },
       greeting: 'Lakshmi, forty-four years ago you said yes to a man who proposed with a weather report. This is everything since.',
       story: 'You married a steel-plant engineer with ₹850 a month and a borrowed car. You followed me to Bhilai’s heat, put your bangles on the table when the plant closed, and did the workshop’s books at midnight for eight years.\n\nEverything good in this family started with you saying yes.',
       milestones: [
@@ -291,7 +328,17 @@
       createdAt: Date.now()
     });
     await Store.put('gifts', {
-      id: 'g_diya', template: 'life-journey', title: 'Diya’s Life Journey', to: 'p_diya', from: 'Appooppan', date: '2026-02-11',
+      id: 'g_diya', template: 'life-journey', title: 'Diya’s Life Journey', to: 'p_diya', from: 'Appooppan', date: '2026-02-11', start: '2014-02-11',
+      chapters: {
+        a1: { photos: [img('steps')], text: 'Your first year. You hated socks and loved the ceiling fan.' },
+        a5: { photos: [img('birthday')], text: 'Five, and the balloons for my 60th were your idea.' },
+        a10: { photos: [img('school')], text: 'Ten. You read every book in the house, including my workshop manuals.' },
+        a13: { photos: [], text: 'Thirteen. When nobody understands you, your grandmother will. Try her first.' },
+        a18: { photos: [img('siblings')], text: 'Eighteen. The world is yours. Come home for Onam anyway.' },
+        a21: { photos: [], text: 'Twenty-one. The recipe notebook is yours now. Page 14.' },
+        a50: { photos: [], text: 'Fifty. I hope you are reading this with someone who makes you laugh like your grandmother made me laugh.' },
+        a100: { photos: [], text: 'One hundred. You are the family’s memory now. Tell them about us.' }
+      },
       greeting: 'Happy 12th birthday, Diya. Here is your story so far, and the letters that will find you as you grow.',
       story: 'You were born on a cold February morning in Bengaluru, the second grandchild and the first girl in three generations. Your grandmother had the gold anklets ready for months.\n\nThis book will keep growing with you. Some chapters are open now. The rest are sealed until the right birthday.',
       milestones: [
