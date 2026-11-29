@@ -9,6 +9,10 @@ A working web app where a parent or grandparent keeps their life story for their
 - **A lifetime of letters:** a birthday ladder (1, 5, 10, 13, 18, 21, 25, 30, 40, 50). Write them today, and each opens on its birthday.
 - **Gifts:** 17 occasion templates (birthday life journey, welcome to the world, love story, anniversary, graduation and more). Each opens like a present in seven parts: welcome, story, milestones, gallery, messages, future chapters and surprises.
 - **Story prompts:** 51 questions across six life chapters. Answer in writing or just talk; the voice recording is kept and transcribed in English or one of eight Indian languages. Photos and videos both work everywhere.
+- **Life reel, life in weeks, life in numbers:** the whole life as a slideshow with music, as one square per week, and as statistics that point out the longest gaps in the story.
+- **Places:** the life as a route of towns in order.
+- **Family tree with ancestors:** parents and grandparents too, with remembrance for those who have died. Relatives can add their own side of a memory.
+- **Passcode lock** for shared devices.
 - **Heir view:** see exactly what a son or grandson will see.
 - **Life book:** the archive typeset as a book to print or save as a PDF.
 - **Vault:** export everything as one file, restore it on another device, light or dark theme.

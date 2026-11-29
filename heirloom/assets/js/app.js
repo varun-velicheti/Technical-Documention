@@ -139,6 +139,7 @@
     S.people = await Store.all('people');
     S.events = sortEvents(await Store.all('events'));
     S.heirlooms = await Store.all('heirlooms');
+    S.lock = await Store.get('meta', 'lock');
     S.gifts = (await Store.all('gifts')).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     S.letters = (await Store.all('letters')).sort((a, b) => (unlockDate(a) || '9999').localeCompare(unlockDate(b) || '9999'));
     applyTheme();
@@ -154,6 +155,7 @@
     { id: 'home', label: 'Home', icon: 'home' },
     { id: 'timeline', label: 'Life timeline', short: 'Timeline', icon: 'timeline' },
     { id: 'life', label: 'Ups & downs', icon: 'graph' },
+    { id: 'places', label: 'Places', icon: 'pin' },
     { id: 'heirlooms', label: 'Heirlooms', icon: 'object' },
     { id: 'prompts', label: 'Story prompts', icon: 'prompt' },
     { id: 'letters', label: 'Sealed letters', short: 'Letters', icon: 'letter' },
@@ -168,11 +170,11 @@
   function renderChrome() {
     const r = route();
     const counts = { timeline: visibleEvents().length, heirlooms: S.heirlooms.length, letters: visibleLetters().length, gifts: visibleGifts().length };
-    $('#nav').innerHTML = ROUTES.map((x, i) => `${i === 1 ? '<div class="eyebrow group">Your story</div>' : ''}${i === 5 ? '<div class="eyebrow group">Hand it down</div>' : ''}
+    $('#nav').innerHTML = ROUTES.map((x, i) => `${i === 1 ? '<div class="eyebrow group">Your story</div>' : ''}${i === 6 ? '<div class="eyebrow group">Hand it down</div>' : ''}
       <a href="#${x.id}" ${x.id === r ? 'aria-current="page"' : ''}>${icon(x.icon)}<span>${x.label}</span>${counts[x.id] != null ? `<span class="count">${counts[x.id]}</span>` : ''}</a>`).join('');
     const mob = ['home', 'timeline', 'letters', 'gifts', 'more'];
     $('#mobile-bar').innerHTML = mob.map(id => {
-      if (id === 'more') return `<a href="#family" ${['family', 'life', 'prompts', 'heirlooms', 'book', 'vault'].includes(r) ? 'aria-current="page"' : ''}>${icon('more')}<span>More</span></a>`;
+      if (id === 'more') return `<a href="#family" ${['family', 'life', 'places', 'prompts', 'heirlooms', 'book', 'vault'].includes(r) ? 'aria-current="page"' : ''}>${icon('more')}<span>More</span></a>`;
       const x = ROUTES.find(y => y.id === id);
       return `<a href="#${id}" ${id === r ? 'aria-current="page"' : ''}>${icon(x.icon)}<span>${x.short || x.label}</span></a>`;
     }).join('');
@@ -297,7 +299,7 @@
     const used = new Set(visibleEvents().map(e => e.category));
     return `
     <header class="page-head"><div><span class="eyebrow">${esc(S.profile?.name)} · born ${esc(fmtDate(S.profile?.born))}</span><h1>Life timeline</h1><p class="lede">Every memory in order, decade by decade. Gold marks the high points, blue the hard times and what they taught.</p></div>
-      ${S.viewAs ? '' : `<div class="toolbar"><button class="btn primary" data-act="new-memory">${icon('plus')} Add a memory</button></div>`}</header>
+      <div class="toolbar"><button class="btn" data-act="play-reel">${icon('next')} Play the life reel</button>${S.viewAs ? '' : `<button class="btn primary" data-act="new-memory">${icon('plus')} Add a memory</button>`}</div></header>
     <div class="toolbar">
       <label class="search" style="flex:1;max-width:360px">${icon('search')}<span class="sr-only">Search memories</span><input id="tl-q" type="search" placeholder="Search stories, places, lessons" value="${esc(f.q)}"></label>
       <select id="tl-person" class="input" style="width:auto;border-radius:999px"><option value="">Everyone</option>${S.people.map(p => `<option value="${p.id}" ${f.person === p.id ? 'selected' : ''}>With ${esc(p.name)}</option>`).join('')}</select>
@@ -316,7 +318,7 @@
       <div style="min-width:0"><div class="meta"><span class="mono">${esc(fmtDate(e.date, e.precision))}</span><span>·</span><span>${esc(chapterOf(e.date).name)}</span>${e.place ? `<span>·</span><span>${esc(e.place)}</span>` : ''}</div>
       <h3>${esc(e.title)}</h3><p class="excerpt">${esc(e.story)}</p>
       ${e.lesson ? `<div class="lesson-inline"><b>What it taught me:</b> ${esc(e.lesson)}</div>` : ''}
-      <div class="foot"><span class="tag">${esc(catName(e.category))}</span>${moodTag(e.mood)}${e.audio ? `<span class="tag up">${icon('mic', 'icon')} Voice</span>` : ''}${priv ? `<span class="tag sealed">${icon('lock')} Private</span>` : ''}${ppl.map(p => avatar(p, 'xs')).join('')}</div></div>
+      <div class="foot">${e.toldBy && person(e.toldBy) ? `<span class="tag sealed">As told by ${esc(firstName(person(e.toldBy).name))}</span>` : ''}<span class="tag">${esc(catName(e.category))}</span>${moodTag(e.mood)}${e.song ? `<span class="tag">♪ ${esc(e.song.length > 28 ? e.song.slice(0, 27) + '…' : e.song)}</span>` : ''}${e.audio ? `<span class="tag up">${icon('mic', 'icon')} Voice</span>` : ''}${priv ? `<span class="tag sealed">${icon('lock')} Private</span>` : ''}${ppl.map(p => avatar(p, 'xs')).join('')}</div></div>
       ${e.media?.length ? `<div class="ph" data-media="${esc(e.media[0])}" data-alt="${esc(e.title)}"></div>` : ''}</button>`;
   }
   AFTER.timeline = root => {
@@ -336,11 +338,13 @@
     const lessons = ev.filter(e => e.lesson);
     const highs = [...ev].filter(e => e.mood >= 3);
     return `
-    <header class="page-head"><div><span class="eyebrow">The shape of a life</span><h1>Ups & downs</h1><p class="lede">Each memory is plotted by how it felt at the time. Children rarely see the low points of a parent’s life. This is where they can, along with what each one taught.</p></div></header>
+    <header class="page-head"><div><span class="eyebrow">The shape of a life</span><h1>Ups & downs</h1><p class="lede">Each memory is plotted by how it felt at the time. Children rarely see the low points of a parent’s life. This is where they can, along with what each one taught.</p></div><div class="toolbar"><button class="btn primary" data-act="play-reel">${icon('next')} Play the life reel</button></div></header>
     <div class="card graph-card">
       <div class="legend" style="margin-bottom:8px"><span><i style="background:var(--gold)"></i>High points</span><span><i style="background:var(--slate)"></i>Hard times</span><span class="muted">Select a point to read the story</span></div>
       <div class="graph-wrap" id="graph">${ev.length >= 2 ? graphSVG(ev) : '<div class="empty">Add at least two memories and give each one a feeling to see the shape of the life.</div>'}</div>
     </div>
+    ${lifeNumbers(ev)}
+    ${weeksGrid(ev)}
     <section><div class="sec-head"><h2>What the hard times taught</h2></div>
       ${lessons.length ? `<div class="lessons">${lessons.map(e => `<div class="lesson"><span class="eyebrow">${esc(fmtDate(e.date, e.precision))} · age ${ageAt(S.profile?.born, e.date)}</span><blockquote>“${esc(e.lesson)}”</blockquote><button class="btn sm ghost" style="align-self:flex-start;padding-left:0" data-act="view-memory" data-id="${e.id}">From “${esc(e.title)}” →</button></div>`).join('')}</div>` : '<div class="empty">When you add a hard memory, the composer asks what it taught you. Those answers collect here.</div>'}
     </section>
@@ -451,28 +455,36 @@
 
   /* family */
   VIEWS.family = async () => {
-    const gens = { elder: [], kids: [], grand: [] };
+    const gens = { anc2: [], anc: [], elder: [], kids: [], grand: [], great: [] };
     S.people.forEach(p => {
-      const r = (p.relation || '').toLowerCase();
-      if (/grand/.test(r)) gens.grand.push(p); else if (/son|daughter|child/.test(r)) gens.kids.push(p); else gens.elder.push(p);
+      const r = (p.relation || '').toLowerCase().trim();
+      if (/^(great[- ]?)?grand(father|mother|pa|ma)/.test(r)) gens.anc2.push(p);
+      else if (/^(father|mother|dad|mom|mum|achan|amma|appa|papa|mummy)/.test(r)) gens.anc.push(p);
+      else if (/^great[- ]?grand(son|daughter|child)/.test(r)) gens.great.push(p);
+      else if (/^grand(son|daughter|child)/.test(r)) gens.grand.push(p);
+      else if (/^(son|daughter|child)/.test(r)) gens.kids.push(p);
+      else gens.elder.push(p);
     });
     const me = { name: S.profile?.name, relation: 'You', color: 'var(--plum)' };
-    const node = p => `<div class="tree-node">${avatar(p)}<b>${esc(firstName(p.name))}</b><small>${esc(p.relation)}</small></div>`;
+    const node = p => `<div class="tree-node ${p.passed ? 'passed' : ''}">${avatar(p)}<b>${esc(firstName(p.name))}</b><small>${esc(p.relation)}${p.passed ? ` · ${esc((p.born || '').slice(0, 4))}–${esc(p.passed)}` : ''}</small></div>`;
     return `
     <header class="page-head"><div><span class="eyebrow">Who this is for</span><h1>Family & heirs</h1><p class="lede">Add the people you are leaving this to. Choose what each one can see, which letters are theirs, and who keeps watch over milestone letters.</p></div>
       ${S.viewAs ? '' : `<div class="toolbar"><button class="btn primary" data-act="new-person">${icon('plus')} Add a person</button></div>`}</header>
     <div class="card"><div class="tree">
+      ${gens.anc2.length ? `<div class="tree-gen">${gens.anc2.map(node).join('')}</div>` : ''}
+      ${gens.anc.length ? `<div class="tree-gen">${gens.anc.map(node).join('')}</div>` : ''}
       <div class="tree-gen">${node(me)}${gens.elder.map(node).join('')}</div>
       ${gens.kids.length ? `<div class="tree-gen">${gens.kids.map(node).join('')}</div>` : ''}
       ${gens.grand.length ? `<div class="tree-gen">${gens.grand.map(node).join('')}</div>` : ''}
-    </div></div>
+      ${gens.great.length ? `<div class="tree-gen">${gens.great.map(node).join('')}</div>` : ''}
+    </div><p class="muted" style="font-size:.82rem;text-align:center">Add parents and grandparents too, even those who have passed, so their stories have a place.</p></div>
     ${S.people.length ? `<div class="people">${S.people.map(p => {
       const letters = S.letters.filter(l => l.to === p.id).length;
       const objs = S.heirlooms.filter(h => h.bequeathTo === p.id).length;
       const mem = S.events.filter(e => (e.people || []).includes(p.id)).length;
-      return `<div class="card person"><div class="person-top">${avatar(p)}<div style="min-width:0"><h3>${esc(p.name)}</h3><span class="muted" style="font-size:.85rem">${esc(p.relation)}${p.born ? ' · born ' + esc(p.born.slice(0, 4)) : ''}${p.keeper ? ' · <b style="color:var(--gold)">Keeper</b>' : ''}</span></div></div>
+      return `<div class="card person"><div class="person-top">${avatar(p)}<div style="min-width:0"><h3>${esc(p.name)}</h3><span class="muted" style="font-size:.85rem">${esc(p.relation)}${p.passed ? ` · ${esc((p.born || '').slice(0, 4))}–${esc(p.passed)} · <b>In loving memory</b>` : p.born ? ' · born ' + esc(p.born.slice(0, 4)) : ''}${p.keeper ? ' · <b style="color:var(--gold)">Keeper</b>' : ''}</span></div></div>
         <div class="stats-row"><span><b>${mem}</b> memories</span><span><b>${letters}</b> letters</span><span><b>${objs}</b> heirlooms</span></div>
-        ${S.viewAs ? '' : `<div class="toolbar"><button class="btn sm" data-act="view-as" data-id="${p.id}">${icon('eye')} See as ${esc(firstName(p.name))}</button><button class="btn sm ghost" data-act="edit-person" data-id="${p.id}">${icon('edit')} Edit</button></div>`}</div>`;
+        ${S.viewAs ? '' : `<div class="toolbar">${p.passed ? '' : `<button class="btn sm" data-act="view-as" data-id="${p.id}">${icon('eye')} See as ${esc(firstName(p.name))}</button>`}<button class="btn sm ghost" data-act="edit-person" data-id="${p.id}">${icon('edit')} Edit</button></div>`}</div>`;
     }).join('')}</div>` : '<div class="empty">Add your children, grandchildren and a keeper you trust.</div>'}
     <div class="card flat" style="background:var(--sheet-2)"><h3>Keepers</h3><p class="muted" style="margin-top:6px">A keeper is someone you trust, often a spouse or a sibling, who confirms life moments like a wedding day so milestone letters can open. In the hosted version, keepers can also release your legacy letters after you are gone, with two keepers needed to agree.</p></div>`;
   };
@@ -509,6 +521,7 @@
         <div class="toolbar" style="margin-top:14px"><button class="btn primary" data-act="export">${icon('download')} Export my archive</button><label class="btn">${icon('upload')} Restore from file<input id="import-file" type="file" accept="application/json,.json" hidden></label></div></div>
       <div class="card"><h3>Appearance</h3><div class="chips" style="margin-top:12px">${['system', 'light', 'dark'].map(t => `<span class="chip" role="button" tabindex="0" data-theme-set="${t}" aria-pressed="${(S.settings.theme || 'system') === t}">${t[0].toUpperCase() + t.slice(1)}</span>`).join('')}</div></div>
       <div class="card"><h3>Your profile</h3><p class="muted" style="margin-top:6px">${esc(S.profile?.name)} · born ${esc(fmtDate(S.profile?.born))}${S.profile?.place ? ' · ' + esc(S.profile.place) : ''}</p><div class="toolbar" style="margin-top:14px"><button class="btn" data-act="edit-profile">${icon('edit')} Edit profile</button></div></div>
+      <div class="card"><h3>Passcode lock</h3><p class="muted" style="margin-top:6px">${S.lock ? 'On. Heirloom asks for your passcode each time it opens on this device.' : 'Off. Anyone using this device can open your vault.'}</p><div class="toolbar" style="margin-top:14px"><button class="btn" data-act="set-lock">${icon('lock')} ${S.lock ? 'Change or remove passcode' : 'Set a passcode'}</button></div></div>
       <div class="card"><h3>Our promises</h3><ul class="privacy-list"><li>Your words are never rewritten by AI unless you ask for help.</li><li>You can export everything, in an open format, at any time.</li><li>If you stop paying, your archive stays readable and downloadable for your family.</li><li>Sealed letters cannot be opened early, even by you.</li><li>Private memories are visible only to the people you choose.</li></ul></div>
       <div class="card"><h3>Start over</h3><p class="muted" style="margin-top:6px">${S.profile?.demo ? 'Remove the example family and begin your own vault.' : 'Delete everything on this device. Export first if you want to keep it.'}</p><div class="toolbar" style="margin-top:14px">${S.profile?.demo ? `<button class="btn primary" data-act="start-own">Start my own vault</button>` : ''}<button class="btn danger" data-act="reset">${icon('trash')} ${S.profile?.demo ? 'Reload the example' : 'Delete everything'}</button></div></div>
     </div>`;
@@ -655,7 +668,7 @@
 
   /* ---------------- memory composer ---------------- */
   function memoryComposer(existing, opts = {}) {
-    const e = existing ? JSON.parse(JSON.stringify(existing)) : { id: Store.uid('ev'), title: opts.prompt || '', date: '', precision: 'day', category: 'everyday', mood: 0, place: '', story: '', lesson: '', media: [], audio: null, people: [], visibleTo: 'all', prompt: opts.prompt || null, createdAt: Date.now() };
+    const e = existing ? JSON.parse(JSON.stringify(existing)) : { id: Store.uid('ev'), title: opts.prompt || '', date: opts.date || '', precision: opts.precision || 'day', category: 'everyday', mood: 0, place: '', story: '', lesson: '', media: [], audio: null, people: [], visibleTo: 'all', prompt: opts.prompt || null, createdAt: Date.now() };
     const state = { audio: e.audio };
     const m = modal({
       title: existing ? 'Edit memory' : opts.prompt ? 'Answer a question' : 'Add a memory', wide: true,
@@ -674,6 +687,10 @@
         <div class="field mood"><span>How did it feel at the time?</span><input id="m-mood" type="range" min="-3" max="3" step="1" value="${e.mood || 0}" aria-describedby="m-mood-read"><div class="mood-scale"><span>Hardest</span><span>Ordinary</span><span>Best</span></div><span id="m-mood-read" class="mood-read"></span></div>
       </div>
       <label class="field" id="m-lesson-wrap"><span>What did it teach you?</span><input id="m-lesson" value="${esc(e.lesson || '')}" placeholder="One sentence your grandchildren could carry with them"><small>Hard memories with a lesson appear on the Ups & downs page.</small></label>
+      <div class="grid2">
+        <label class="field"><span>A song from that time (optional)</span><input id="m-song" value="${esc(e.song || '')}" placeholder="The song playing in the background of this memory"></label>
+        <label class="field"><span>Told by</span><select id="m-told"><option value="">${esc(S.profile?.name || 'Me')} (me)</option>${S.people.filter(p => !p.passed).map(p => `<option value="${p.id}" ${e.toldBy === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select><small>A son or grandchild can add their side of a memory here.</small></label>
+      </div>
       ${photoField('Photos and videos')}
       ${opts.voiceFirst ? '' : recorderField('Your voice', 'Record yourself telling this story. Hearing your voice matters more than perfect words.')}
       <div class="grid2">
@@ -704,7 +721,7 @@
       const vis = $('#m-vis', m).value;
       Object.assign(e, {
         title, date, precision: $('#m-prec', m).value, place: $('#m-place', m).value.trim(), story: $('#m-story', m).value.trim(),
-        category: $('#m-cat', m).value, mood: Number(mood.value), lesson: $('#m-lesson', m).value.trim(), audio: state.audio,
+        category: $('#m-cat', m).value, mood: Number(mood.value), lesson: $('#m-lesson', m).value.trim(), audio: state.audio, song: $('#m-song', m).value.trim(), toldBy: $('#m-told', m).value || null,
         people: $$('[data-pid][aria-pressed=true]', m).map(c => c.dataset.pid), visibleTo: vis === 'all' ? 'all' : vis === 'me' ? [] : [vis], updatedAt: Date.now()
       });
       await Store.put('events', e);
@@ -718,9 +735,10 @@
     const m = modal({
       title: fmtDate(e.date, e.precision) + ' · ' + chapterOf(e.date).name, wide: true,
       body: `${e.media?.[0] ? `<div class="detail-hero" data-media="${esc(e.media[0])}" data-alt="${esc(e.title)}"></div>` : ''}
-        <div><div class="toolbar" style="gap:8px"><span class="tag">${esc(catName(e.category))}</span>${moodTag(e.mood)}${e.place ? `<span class="tag">${icon('pin')} ${esc(e.place)}</span>` : ''}<span class="tag">Age ${ageAt(S.profile?.born, e.date)}</span></div><h2 style="margin-top:12px">${esc(e.title)}</h2>${e.prompt ? `<p class="muted italic serif" style="font-size:1.1rem;margin-top:4px">In answer to “${esc(e.prompt)}”</p>` : ''}</div>
-        ${e.audio ? `<div class="voice-note">${icon('mic')}<b style="font-size:.85rem;white-space:nowrap">In ${esc(firstName(S.profile?.name))}’s voice</b><audio controls data-media="${esc(e.audio)}"></audio></div>` : ''}
+        <div><div class="toolbar" style="gap:8px"><span class="tag">${esc(catName(e.category))}</span>${moodTag(e.mood)}${e.place ? `<span class="tag">${icon('pin')} ${esc(e.place)}</span>` : ''}<span class="tag">Age ${ageAt(S.profile?.born, e.date)}</span>${e.toldBy && person(e.toldBy) ? `<span class="tag sealed">As told by ${esc(person(e.toldBy).name)}</span>` : ''}</div><h2 style="margin-top:12px">${esc(e.title)}</h2>${e.prompt ? `<p class="muted italic serif" style="font-size:1.1rem;margin-top:4px">In answer to “${esc(e.prompt)}”</p>` : ''}</div>
+        ${e.audio ? `<div class="voice-note">${icon('mic')}<b style="font-size:.85rem;white-space:nowrap">In ${esc(firstName(e.toldBy && person(e.toldBy) ? person(e.toldBy).name : S.profile?.name))}’s voice</b><audio controls data-media="${esc(e.audio)}"></audio></div>` : ''}
         <p class="detail-story">${esc(e.story || 'No story written yet.')}</p>
+        ${e.song ? `<p class="song-line">♪ <span>The song from that time:</span> <b>${esc(e.song)}</b></p>` : ''}
         ${e.lesson ? `<div class="lesson-inline" style="font-size:1rem"><b>What it taught me:</b> ${esc(e.lesson)}</div>` : ''}
         ${e.media?.length > 1 ? `<div class="gallery">${e.media.slice(1).map(r => `<div class="g" data-media="${esc(r)}"></div>`).join('')}</div>` : ''}
         ${ppl.length ? `<div class="toolbar"><span class="muted" style="font-size:.85rem">With</span>${ppl.map(p => `<span class="tag">${avatar(p, 'xs')} ${esc(p.name)}</span>`).join('')}</div>` : ''}`,
@@ -779,13 +797,13 @@
 
   /* ---------------- letters ---------------- */
   function letterComposer(existing, draftPayload, pre = {}) {
-    const l = existing ? JSON.parse(JSON.stringify(existing)) : { id: Store.uid('lt'), to: pre.to || S.people[0]?.id || 'all', title: pre.title || '', unlock: { type: 'age', age: pre.age || 18 }, status: 'draft' };
+    const l = existing ? JSON.parse(JSON.stringify(existing)) : { id: Store.uid('lt'), to: pre.to || S.people.find(p => !p.passed)?.id || 'all', title: pre.title || '', unlock: { type: 'age', age: pre.age || 18 }, status: 'draft' };
     const pay = draftPayload || { body: '', media: [], audio: null };
     const state = { audio: pay.audio };
     const m = modal({
       title: existing ? 'Edit draft letter' : 'Write a sealed letter', wide: true,
       body: `
-        <div class="grid2"><label class="field"><span>For</span><select id="l-to">${S.people.map(p => `<option value="${p.id}" ${l.to === p.id ? 'selected' : ''}>${esc(p.name)} (${esc(p.relation)})</option>`).join('')}<option value="all" ${l.to === 'all' ? 'selected' : ''}>The whole family</option></select></label>
+        <div class="grid2"><label class="field"><span>For</span><select id="l-to">${S.people.filter(p => !p.passed || p.id === l.to).map(p => `<option value="${p.id}" ${l.to === p.id ? 'selected' : ''}>${esc(p.name)} (${esc(p.relation)})</option>`).join('')}<option value="all" ${l.to === 'all' ? 'selected' : ''}>The whole family</option></select></label>
         <label class="field"><span>On the envelope</span><input id="l-title" value="${esc(l.title)}" placeholder="For your wedding day"></label></div>
         <div class="field"><span>When can it be opened?</span><div class="chips" id="l-type">${[['age', 'On a birthday'], ['date', 'On a date'], ['milestone', 'At a life moment']].map(([v, t]) => `<span class="chip" role="button" tabindex="0" data-type="${v}" aria-pressed="${l.unlock.type === v}">${t}</span>`).join('')}</div></div>
         <div id="l-when"></div>
@@ -898,7 +916,7 @@
 
   /* ---------------- a lifetime of letters ---------------- */
   function ladderPeople() {
-    return S.viewAs ? [person(S.viewAs)].filter(Boolean) : S.people.filter(p => p.born);
+    return S.viewAs ? [person(S.viewAs)].filter(Boolean) : S.people.filter(p => p.born && !p.passed);
   }
   function ladderBlock() {
     const ppl = ladderPeople();
@@ -969,12 +987,12 @@
 
   function giftComposer(existing, templateId) {
     const t0 = tmpl(existing ? existing.template : templateId);
-    const firstTo = S.people[0];
+    const firstTo = S.people.find(p => !p.passed);
     const g = existing ? JSON.parse(JSON.stringify(existing)) : { id: Store.uid('gift'), template: t0.id, title: fillT(t0.title, firstTo), to: firstTo?.id || '', from: firstName(S.profile?.name), date: '', greeting: fillT(t0.greeting, firstTo), story: '', milestones: [{}, {}], memoryIds: [], photos: [], messages: [{}], moments: [{}, { surprise: true }], createdAt: Date.now() };
     const m = modal({
       title: existing ? 'Edit gift' : `New gift: ${t0.name}`, wide: true,
       body: `<div class="gift-strip" style="--g:${esc(t0.accent)}"><span class="eyebrow">${esc(t0.occasion)}</span><b>${esc(t0.name)}</b></div>
-        <div class="grid3"><label class="field"><span>For</span><select id="g-to">${S.people.map(p => `<option value="${p.id}" ${g.to === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select><small>Not listed? Add them on the Family page.</small></label>
+        <div class="grid3"><label class="field"><span>For</span><select id="g-to">${S.people.filter(p => !p.passed || p.id === g.to).map(p => `<option value="${p.id}" ${g.to === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select><small>Not listed? Add them on the Family page.</small></label>
         <label class="field"><span>From</span><input id="g-from" value="${esc(g.from)}"></label>
         <label class="field"><span>Occasion date</span><input id="g-date" type="date" value="${esc(g.date)}"></label></div>
         <label class="field"><span>Title</span><input id="g-title" value="${esc(g.title)}"></label>
@@ -1072,6 +1090,180 @@
     return '';
   }
 
+  /* ---------------- life at a glance: weeks grid and numbers ---------------- */
+  function weeksGrid(ev) {
+    const born = S.profile?.born; if (!born) return '';
+    const nowAge = Math.max(0, ageAt(born, todayISO()));
+    const years = Math.max(80, Math.ceil((nowAge + 6) / 10) * 10);
+    const b = new Date(born + 'T12:00:00');
+    const cellOf = d => { const a = ageAt(born, d); if (a == null || a < 0) return null; const start = new Date(addYears(born, a) + 'T12:00:00'); return { a, w: Math.min(51, Math.floor((new Date(d + 'T12:00:00') - start) / (7 * 864e5))) }; };
+    const map = new Map();
+    ev.forEach(e => { const c = cellOf(e.date); if (!c) return; const k = c.a * 52 + c.w; const cur = map.get(k); if (!cur || Math.abs(e.mood || 0) > Math.abs(cur.mood || 0)) map.set(k, e); });
+    const nowCell = cellOf(todayISO());
+    const nowK = nowCell ? nowCell.a * 52 + nowCell.w : 0;
+    let rows = '';
+    for (let a = 0; a < years; a++) {
+      let cells = '';
+      for (let w = 0; w < 52; w++) {
+        const k = a * 52 + w, e = map.get(k);
+        if (e) cells += `<button class="wk m ${e.mood > 0 ? 'up' : e.mood < 0 ? 'down' : ''}" data-act="view-memory" data-id="${e.id}" title="${esc(fmtDate(e.date, e.precision) + ': ' + e.title)}" aria-label="${esc(e.title)}"></button>`;
+        else cells += `<i class="wk ${k < nowK ? 'lived' : k === nowK ? 'now' : ''}"></i>`;
+      }
+      rows += `<div class="wk-row">${a % 10 === 0 ? `<span class="wk-age">${a}</span>` : '<span class="wk-age"></span>'}${cells}</div>`;
+    }
+    return `<div class="card"><div class="sec-head" style="flex-wrap:wrap"><div><span class="eyebrow">Life in weeks</span><h2 style="margin-top:4px">Every week of ${S.viewAs ? 'this' : 'your'} life, one square each</h2></div>
+      <div class="legend"><span><i style="background:var(--gold)"></i>High point</span><span><i style="background:var(--slate)"></i>Hard time</span><span><i style="background:var(--ink-2)"></i>Memory</span><span><i style="background:var(--line)"></i>Lived</span></div></div>
+      <p class="muted" style="font-size:.86rem;margin-bottom:12px">${(nowAge * 52).toLocaleString()} weeks lived, ${ev.length} of them remembered here. Each row is one year of age. Select a coloured square to read that memory.</p>
+      <div class="wk-wrap"><div class="wk-grid">${rows}</div></div></div>`;
+  }
+
+  function lifeNumbers(ev) {
+    const born = S.profile?.born;
+    if (!ev.length || !born) return '';
+    const by = Number(born.slice(0, 4)), now = new Date().getFullYear();
+    const years = new Set(ev.map(e => Number(e.date.slice(0, 4))));
+    const gaps = []; let start = null;
+    for (let y = by + 5; y <= now; y++) {
+      if (!years.has(y)) { if (start == null) start = y; }
+      else { if (start != null && y - start >= 4) gaps.push([start, y - 1]); start = null; }
+    }
+    if (start != null && now - start >= 3) gaps.push([start, now]);
+    gaps.sort((x, y) => (y[1] - y[0]) - (x[1] - x[0])); gaps.length = Math.min(gaps.length, 4); gaps.sort((x, y) => x[0] - y[0]);
+    const decades = {}; ev.forEach(e => { const d = Math.floor(Number(e.date.slice(0, 4)) / 10) * 10; decades[d] = (decades[d] || 0) + 1; });
+    const maxD = Math.max(...Object.values(decades));
+    const pc = {}; ev.forEach(e => (e.people || []).forEach(id => pc[id] = (pc[id] || 0) + 1));
+    const topPeople = Object.entries(pc).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, n]) => ({ p: person(id), n })).filter(x => x.p);
+    const towns = new Set(ev.map(e => townOf(e.place)).filter(Boolean));
+    const cc = {}; ev.forEach(e => cc[e.category] = (cc[e.category] || 0) + 1);
+    const topCats = Object.entries(cc).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const ups = ev.filter(e => e.mood > 0).length, downs = ev.filter(e => e.mood < 0).length;
+    return `<section class="card"><div class="sec-head"><div><span class="eyebrow">Life in numbers</span><h2 style="margin-top:4px">At a glance</h2></div></div>
+      <div class="stats" style="margin-bottom:18px"><div class="stat"><b>${now - by}</b><span>years of life</span></div><div class="stat"><b>${years.size}</b><span>years with a story</span></div><div class="stat"><b>${towns.size}</b><span>towns and cities</span></div><div class="stat"><b>${ups}:${downs}</b><span>high points to hard times</span></div></div>
+      <div class="numbers">
+        <div><h3>Stories by decade</h3><div class="chapters" style="margin-top:10px">${Object.keys(decades).sort().map(d => `<div class="chapter-row"><span>${d}s</span><span class="bar"><i style="width:${decades[d] / maxD * 100}%"></i></span><span class="mono muted" style="text-align:right">${decades[d]}</span></div>`).join('')}</div></div>
+        <div><h3>Most often in the story</h3><div class="mini-people">${topPeople.map(x => `<span class="tag">${avatar(x.p, 'xs')} ${esc(firstName(x.p.name))} <b class="mono">${x.n}</b></span>`).join('') || '<span class="muted">Tag people in memories to see this.</span>'}</div>
+          <h3 style="margin-top:18px">Most common kinds</h3><div class="mini-people">${topCats.map(([c, n]) => `<span class="tag">${esc(catName(c))} <b class="mono">${n}</b></span>`).join('')}</div></div>
+      </div>
+      ${gaps.length && !S.viewAs ? `<div class="gaps"><h3>Years nobody knows about yet</h3><p class="muted" style="font-size:.86rem;margin:4px 0 10px">The longest stretches with no stories. Your family will wonder what happened in them.</p><div class="chips">${gaps.map(([a, z]) => `<button class="btn sm" data-act="fill-gap" data-year="${Math.round((a + z) / 2)}">${icon('plus')} ${a}–${z} · age ${a - by}–${z - by}</button>`).join('')}</div></div>` : ''}
+    </section>`;
+  }
+
+  /* ---------------- places ---------------- */
+  function townOf(place) {
+    if (!place) return '';
+    const parts = String(place).split(',').map(s => s.trim()).filter(Boolean);
+    return parts[parts.length - 1] || '';
+  }
+  VIEWS.places = async () => {
+    const ev = sortEvents(visibleEvents()).filter(e => e.place);
+    const stops = [];
+    ev.forEach(e => {
+      const t = townOf(e.place), last = stops[stops.length - 1];
+      if (last && last.town === t) { last.list.push(e); last.to = e.date; }
+      else stops.push({ town: t, from: e.date, to: e.date, list: [e] });
+    });
+    const towns = new Set(stops.map(s => s.town));
+    const noPlace = visibleEvents().length - ev.length;
+    return `
+    <header class="page-head"><div><span class="eyebrow">${towns.size} towns and cities · ${stops.length} stops</span><h1>Places</h1><p class="lede">Where the life happened, in the order it happened. Every memory with a place joins the journey. Write the town last, like “Marine Drive, Kochi”, and it is grouped automatically.</p></div></header>
+    ${stops.length ? `<ol class="route">${stops.map((s, i) => {
+      const y0 = s.from.slice(0, 4), y1 = s.to.slice(0, 4);
+      return `<li class="stop"><div class="stop-dot">${i + 1}</div><div class="stop-body"><div class="stop-head"><h2>${esc(s.town)}</h2><span class="mono muted">${y0 === y1 ? y0 : y0 + '–' + y1} · age ${ageAt(S.profile?.born, s.from)}${y0 === y1 ? '' : '–' + ageAt(S.profile?.born, s.to)}</span></div>
+        <div class="stop-list">${s.list.map(e => `<button class="mini-item" data-act="view-memory" data-id="${e.id}"><span class="th" ${e.media?.[0] ? `data-media="${esc(e.media[0])}"` : ''}>${e.media?.[0] ? '' : `<span class="monogram">${icon('pin')}</span>`}</span><span><b>${esc(e.title)}</b><small>${esc(e.place)} · ${esc(fmtDate(e.date, e.precision))}</small></span>${moodTag(e.mood)}</button>`).join('')}</div></div></li>`;
+    }).join('')}</ol>` : '<div class="empty">Add a place to your memories and the journey of your life appears here.</div>'}
+    ${noPlace && !S.viewAs ? `<p class="muted" style="font-size:.86rem">${noPlace} ${noPlace === 1 ? 'memory has' : 'memories have'} no place yet.</p>` : ''}`;
+  };
+
+  /* ---------------- life reel ---------------- */
+  async function playReel() {
+    const ev = sortEvents(visibleEvents());
+    if (!ev.length) { toast('Add a few memories first.'); return; }
+    const music = S.settings.reelMusic || null;
+    const el = document.createElement('div');
+    el.className = 'reel'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Life reel');
+    el.innerHTML = `<div class="reel-slide" id="reel-slide"></div>
+      <div class="reel-bar"><div class="reel-progress"><i id="reel-prog"></i></div><div class="reel-controls">
+      <button class="btn sm" data-r="prev" aria-label="Previous">${icon('back')}</button><button class="btn sm" data-r="play" aria-label="Pause">${icon('stop')}</button><button class="btn sm" data-r="next" aria-label="Next">${icon('next')}</button>
+      <span class="sp"></span>${S.viewAs ? '' : `<label class="btn sm">${icon('upload')} ${music ? 'Change music' : 'Add music'}<input type="file" accept="audio/*" hidden></label>`}<button class="btn sm" data-r="close" aria-label="Close">${icon('x')}</button></div></div>`;
+    document.body.appendChild(el); document.body.style.overflow = 'hidden';
+    let i = 0, playing = true, timer = null, audio = null;
+    const DUR = 6500;
+    if (music) { audio = new Audio(await Store.mediaUrl(music)); audio.loop = true; audio.volume = 0.6; audio.play().catch(() => {}); }
+    const slide = $('#reel-slide', el), prog = $('#reel-prog', el);
+    const show = async () => {
+      const e = ev[i];
+      const info = e.media?.[0] ? await Store.mediaInfo(e.media[0]) : null;
+      const a = ageAt(S.profile?.born, e.date);
+      slide.innerHTML = `<div class="reel-frame ${info ? '' : 'text'}">${info ? (info.kind === 'video' ? `<video src="${esc(info.url)}" autoplay muted playsinline></video>` : `<img src="${esc(info.url)}" alt="">`) : `<div class="reel-quote">“${esc((e.story || e.title).split(/(?<=[.!?])\s/)[0])}”</div>`}</div>
+        <div class="reel-cap"><span class="mono">${esc(e.date.slice(0, 4))}${a != null ? ' · age ' + a : ''}${e.place ? ' · ' + esc(townOf(e.place)) : ''}</span><h2>${esc(e.title)}</h2>${e.lesson ? `<p>${esc(e.lesson)}</p>` : ''}</div>`;
+      prog.style.width = ((i + 1) / ev.length * 100) + '%';
+    };
+    const tick = () => { clearTimeout(timer); if (playing) timer = setTimeout(() => { if (i < ev.length - 1) { i++; show(); tick(); } else end(); }, DUR); };
+    const end = () => { playing = false; slide.innerHTML = `<div class="reel-end"><span class="eyebrow">${esc(ev[0].date.slice(0, 4))} – ${new Date().getFullYear()}</span><h2>${esc(S.profile?.name)}</h2><p>${esc(S.profile?.motto || '')}</p></div>`; };
+    const close = () => { clearTimeout(timer); audio && audio.pause(); el.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', key); };
+    const go2 = d => { i = Math.max(0, Math.min(ev.length - 1, i + d)); show(); tick(); };
+    const toggle = () => { playing = !playing; $('[data-r=play]', el).innerHTML = playing ? icon('stop') : icon('next'); $('[data-r=play]', el).setAttribute('aria-label', playing ? 'Pause' : 'Play'); playing ? (audio && audio.play().catch(() => {}), tick()) : (audio && audio.pause(), clearTimeout(timer)); };
+    const key = e => { if (e.key === 'Escape') close(); if (e.key === 'ArrowRight') go2(1); if (e.key === 'ArrowLeft') go2(-1); if (e.key === ' ') { e.preventDefault(); toggle(); } };
+    document.addEventListener('keydown', key);
+    $('[data-r=prev]', el).onclick = () => go2(-1);
+    $('[data-r=next]', el).onclick = () => go2(1);
+    $('[data-r=play]', el).onclick = toggle;
+    $('[data-r=close]', el).onclick = close;
+    const mf = $('input[type=file]', el);
+    if (mf) mf.onchange = async () => {
+      if (!mf.files[0]) return;
+      const ref = await Store.putBlob(mf.files[0]);
+      S.settings.reelMusic = ref; await Store.put('meta', Object.assign({ id: 'settings' }, S.settings));
+      audio && audio.pause(); audio = new Audio(await Store.mediaUrl(ref)); audio.loop = true; audio.volume = 0.6; audio.play().catch(() => {});
+      toast('Music added to your reel');
+    };
+    show(); tick();
+  }
+
+  /* ---------------- passcode lock ---------------- */
+  async function hashPin(pin, salt) {
+    const data = new TextEncoder().encode(salt + ':' + pin);
+    if (window.crypto?.subtle) return [...new Uint8Array(await crypto.subtle.digest('SHA-256', data))].map(b => b.toString(16).padStart(2, '0')).join('');
+    let h = 0; for (const c of data) h = (h * 31 + c) | 0; return String(h);
+  }
+  function lockScreen(lock) {
+    return new Promise(resolve => {
+      const el = document.createElement('div');
+      el.className = 'lockscreen';
+      el.innerHTML = `<form class="lock-box"><div style="display:flex;justify-content:center">${LOGO}</div><h2>Heirloom is locked</h2><p class="muted">Enter your passcode to open your vault.</p>
+        <input id="lock-pin" class="input" type="password" inputmode="numeric" autocomplete="current-password" aria-label="Passcode" maxlength="8"><p class="lock-err" role="alert"></p>
+        <button class="btn primary" type="submit">Unlock</button><details><summary>Forgot your passcode?</summary><p class="muted" style="font-size:.84rem;margin-top:6px">The passcode is stored only on this device, so nobody can reset it for you. You can clear this site’s data in your browser settings and restore from your last exported archive.</p></details></form>`;
+      document.body.appendChild(el);
+      const inp = $('#lock-pin', el); inp.focus();
+      $('form', el).onsubmit = async ev => {
+        ev.preventDefault();
+        if (await hashPin(inp.value, lock.salt) === lock.hash) { try { sessionStorage.setItem('heirloom-unlocked', '1'); } catch (e) {} el.remove(); resolve(); }
+        else { $('.lock-err', el).textContent = 'That passcode is not right. Try again.'; $('.lock-box', el).classList.remove('shake'); void el.offsetWidth; $('.lock-box', el).classList.add('shake'); inp.value = ''; inp.focus(); }
+      };
+    });
+  }
+  function lockComposer(current) {
+    const m = modal({
+      title: current ? 'Change or remove passcode' : 'Set a passcode',
+      body: `<p class="muted">Ask for a passcode whenever Heirloom is opened on this device. Useful on a shared family computer, so sealed letters and private memories stay private.</p>
+        <div class="grid2"><label class="field"><span>New passcode (4 to 8 digits)</span><input id="pin1" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label><label class="field"><span>Type it again</span><input id="pin2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label></div>
+        <p class="muted" style="font-size:.84rem">If you forget it, nobody can reset it. Export your archive first.</p>`,
+      foot: `${current ? `<button class="btn danger" data-off>Remove passcode</button>` : ''}<span class="sp"></span><button class="btn" data-cancel>Cancel</button><button class="btn primary" data-save>Save passcode</button>`
+    });
+    $('[data-cancel]', m).onclick = m.close;
+    const off = $('[data-off]', m);
+    if (off) off.onclick = async () => { await Store.del('meta', 'lock'); m.close(); toast('Passcode removed'); render(); };
+    $('[data-save]', m).onclick = async () => {
+      const a = $('#pin1', m).value, b = $('#pin2', m).value;
+      if (!/^\d{4,8}$/.test(a)) { toast('Use 4 to 8 digits.'); return; }
+      if (a !== b) { toast('The two passcodes do not match.'); return; }
+      const salt = Store.uid('s');
+      await Store.put('meta', { id: 'lock', salt, hash: await hashPin(a, salt) });
+      try { sessionStorage.setItem('heirloom-unlocked', '1'); } catch (e) {}
+      m.close(); toast('Passcode set. Heirloom asks for it next time it opens.'); render();
+    };
+  }
+
   /* ---------------- people & profile ---------------- */
   const COLORS = ['#6b2d56', '#4d6380', '#3f7a55', '#9c7630', '#8e2b3b', '#2f6f73', '#5b4b8a'];
   function personComposer(existing) {
@@ -1079,8 +1271,9 @@
     const m = modal({
       title: existing ? 'Edit ' + firstName(p.name) : 'Add a person',
       body: `<label class="field"><span>Full name</span><input id="p-name" value="${esc(p.name)}" placeholder="Aarav Menon"></label>
-        <div class="grid2"><label class="field"><span>Relationship to you</span><input id="p-rel" value="${esc(p.relation)}" list="rels" placeholder="Grandson"><datalist id="rels">${['Wife', 'Husband', 'Son', 'Daughter', 'Grandson', 'Granddaughter', 'Brother', 'Sister', 'Nephew', 'Niece', 'Friend'].map(r => `<option value="${r}">`).join('')}</datalist></label>
+        <div class="grid2"><label class="field"><span>Relationship to you</span><input id="p-rel" value="${esc(p.relation)}" list="rels" placeholder="Grandson"><datalist id="rels">${['Wife', 'Husband', 'Son', 'Daughter', 'Grandson', 'Granddaughter', 'Father', 'Mother', 'Grandfather', 'Grandmother', 'Brother', 'Sister', 'Nephew', 'Niece', 'Friend'].map(r => `<option value="${r}">`).join('')}</datalist></label>
         <label class="field"><span>Birth date</span><input id="p-born" type="date" value="${esc(p.born)}"><small>Used for birthday letters. Future dates work for a baby on the way.</small></label></div>
+        <label class="field" style="max-width:260px"><span>Year they passed away (if they have)</span><input id="p-passed" inputmode="numeric" maxlength="4" value="${esc(p.passed || '')}" placeholder="Leave empty if living"></label>
         <label class="check"><input id="p-keeper" type="checkbox" ${p.keeper ? 'checked' : ''}><span><b>Make them a keeper</b><br><small class="muted">Keepers confirm life moments so milestone letters can open.</small></span></label>`,
       foot: `${existing ? `<button class="btn danger" data-del>${icon('trash')} Remove</button>` : ''}<span class="sp"></span><button class="btn" data-cancel>Cancel</button><button class="btn primary" data-save>Save</button>`
     });
@@ -1090,7 +1283,7 @@
     $('[data-save]', m).onclick = async () => {
       const name = $('#p-name', m).value.trim();
       if (!name) { toast('Add their name.'); return; }
-      Object.assign(p, { name, relation: $('#p-rel', m).value.trim() || 'Family', born: $('#p-born', m).value, keeper: $('#p-keeper', m).checked });
+      Object.assign(p, { name, relation: $('#p-rel', m).value.trim() || 'Family', born: $('#p-born', m).value, keeper: $('#p-keeper', m).checked, passed: /^\d{4}$/.test($('#p-passed', m).value.trim()) ? $('#p-passed', m).value.trim() : '' });
       await Store.put('people', p); await load(); m.close(); toast(existing ? 'Saved' : `${firstName(name)} added`); render();
     };
   }
@@ -1137,6 +1330,9 @@
       case 'ladder-write': { const age = Number(a.dataset.age), pr = LADDER.find(x => x.age === age); letterComposer(null, null, { to: S.ladderFor, age, title: pr ? pr.title : '', hint: pr ? pr.hint : '' }); break; }
       case 'new-gift': if (!S.people.length) { toast('Add the person on the Family page first.'); go('family'); } else giftComposer(null, a.dataset.tmpl); break;
       case 'open-gift': openGift(id); break;
+      case 'play-reel': playReel(); break;
+      case 'fill-gap': memoryComposer(null, { date: a.dataset.year + '-06-15', precision: 'year' }); break;
+      case 'set-lock': lockComposer(S.lock); break;
       case 'new-person': personComposer(); break;
       case 'edit-person': personComposer(person(id)); break;
       case 'view-as': S.viewAs = id; go('home'); window.scrollTo(0, 0); break;
@@ -1168,12 +1364,15 @@
     await Store.init();
     let profile = await Store.get('meta', 'profile');
     /* the example family is refreshed when it gains new content; a real vault is never touched */
-    const DEMO_VERSION = 2;
+    const DEMO_VERSION = 3;
     const mark = await Store.get('meta', 'demo-version');
     if (!profile || (profile.demo && (!mark || mark.v < DEMO_VERSION))) {
       await Store.clear(); await seedDemo(Store, Seal);
       await Store.put('meta', { id: 'demo-version', v: DEMO_VERSION });
     }
+    const lock = await Store.get('meta', 'lock');
+    let unlocked = false; try { unlocked = sessionStorage.getItem('heirloom-unlocked') === '1'; } catch (e) {}
+    if (lock && !unlocked) await lockScreen(lock);
     await load();
     window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
     await render();

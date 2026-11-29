@@ -154,6 +154,8 @@
     await Store.put('meta', { id: 'settings', theme: 'system', weeklyPrompt: true });
 
     const people = [
+      { id: 'p_achan', name: 'Krishnan Menon', relation: 'Father', born: '1929-08-17', passed: '1998', color: '#646b78' },
+      { id: 'p_amma', name: 'Saraswathi Menon', relation: 'Mother', born: '1934-01-05', passed: '2009', color: '#8a6d3b' },
       { id: 'p_lakshmi', name: 'Lakshmi Menon', relation: 'Wife', born: '1961-07-02', color: '#8e2b3b', keeper: true },
       { id: 'p_arjun', name: 'Arjun Menon', relation: 'Son', born: '1982-11-09', color: '#4d6380' },
       { id: 'p_meera', name: 'Meera Menon', relation: 'Daughter', born: '1987-05-21', color: '#3f7a55' },
@@ -164,29 +166,29 @@
 
     const E = (o) => Object.assign({ id: Store.uid('ev'), media: [], people: [], visibleTo: 'all', createdAt: Date.now(), precision: 'day' }, o);
     const events = [
-      E({ title: 'Born in a rented room above the spice shop', date: '1958-03-14', category: 'birthday', mood: 1, place: 'Mattancherry, Kochi',
+      E({ title: 'Born in a rented room above the spice shop', date: '1958-03-14', category: 'birthday', mood: 1, place: 'Mattancherry, Kochi', people: ['p_achan', 'p_amma'],
         story: 'Amma used to say I arrived during the first rain of the year, and that the whole street smelled of wet pepper. Achan was at the shop downstairs and only came up when the neighbour banged on the floor with a broom.\n\nWe had one room, one window and one fan that worked when it felt like it. I did not know we were poor. I knew we were together.' }),
-      E({ title: 'My first bicycle was stolen the day I got it', date: '1967-06-01', precision: 'month', category: 'hardship', mood: -1, place: 'Kochi',
+      E({ title: 'My first bicycle was stolen the day I got it', date: '1967-06-01', precision: 'month', category: 'hardship', mood: -1, place: 'Temple Road, Kochi', people: ['p_achan'],
         story: 'Achan saved for nine months for a second-hand Hercules. I left it outside the temple for ten minutes. When I came out, it was gone. I cried all the way home, ready to be beaten.\n\nHe did not shout. He walked me back to the temple and we searched every lane until dark. We never found it.',
         lesson: 'Achan taught me that night that how you treat someone after a mistake matters more than the mistake.' }),
-      E({ title: 'I failed my tenth-standard maths exam', date: '1973-05-20', category: 'hardship', mood: -2, place: 'St. Albert’s School', media: [img('school')],
+      E({ title: 'I failed my tenth-standard maths exam', date: '1973-05-20', category: 'hardship', mood: -2, place: 'St. Albert’s School, Kochi', media: [img('school')],
         story: 'Thirty-one marks out of a hundred. The results were pasted on the school wall and my name was near the bottom. Boys I had laughed at were above me.\n\nI went home the long way, by the backwaters, and sat there until it was dark. I had decided I was stupid.',
         lesson: 'Failing is an event, not a person. I had to fail at maths to learn how to study at all.' }),
       E({ title: 'Passed the retake with a distinction', date: '1974-03-30', category: 'success', mood: 2, place: 'Kochi',
         story: 'Joseph Sir gave me his evenings for free for one whole year. He made me explain every problem back to him as if he were the student. In March I scored 84. He bought me a cup of tea and said, "Now you know you can." I have kept that sentence for fifty years.' }),
-      E({ title: 'Munnar with the hostel gang', date: '1978-12-27', category: 'friends', mood: 2, place: 'Munnar', media: [img('friends')],
+      E({ title: 'Munnar with the hostel gang', date: '1978-12-27', category: 'friends', mood: 2, place: 'Munnar', media: [img('friends')], song: 'Dum Maro Dum, on a borrowed cassette player',
         story: 'Six of us, one borrowed Ambassador, forty rupees between us. The car broke down twice. We slept in a tea estate shed and watched the sun come up over the hills.\n\nThree of those boys are still my brothers. Two are gone now. When I see this picture I can hear Thomas laughing.' }),
-      E({ title: 'Graduated in mechanical engineering', date: '1980-06-15', category: 'school', mood: 3, place: 'College of Engineering, Trivandrum', media: [img('graduation')],
+      E({ title: 'Graduated in mechanical engineering', date: '1980-06-15', category: 'school', mood: 3, place: 'College of Engineering, Trivandrum', media: [img('graduation')], people: ['p_achan'],
         story: 'First in our family to hold a degree. Achan wore his only good shirt and sat in the last row because he was shy of the professors. When my name was called I looked for him and he was standing on his chair.' }),
       E({ title: 'First job: ₹850 a month at the steel plant', date: '1981-01-05', category: 'work', mood: 1, place: 'Bhilai',
         story: 'I sent ₹500 home every month and lived on the rest. Night shifts, the heat of the furnace, and the best mentor of my life, Gupta-ji, who taught me that a machine always tells you what is wrong if you are patient enough to listen.' }),
-      E({ title: 'I proposed to Lakshmi at Marine Drive', date: '1981-12-18', category: 'love', mood: 3, place: 'Marine Drive, Kochi', people: ['p_lakshmi'],
+      E({ title: 'I proposed to Lakshmi at Marine Drive', date: '1981-12-18', category: 'love', mood: 3, place: 'Marine Drive, Kochi', people: ['p_lakshmi'], song: 'Chura Liya Hai Tumne, from a radio at the tea stall',
         story: 'I had rehearsed a speech for two weeks. When the moment came I forgot every word and just said, "Will you come with me to Bhilai? It is very hot there." She laughed so hard a fisherman turned around. Then she said yes.\n\nArjun, if you ever doubt yourself, remember your father proposed with a weather report.' }),
       E({ title: 'Our wedding at the Guruvayur temple', date: '1982-02-04', category: 'marriage', mood: 3, place: 'Guruvayur', media: [img('wedding')], people: ['p_lakshmi'],
         story: 'Two hundred guests, a borrowed car and a sadya that people still talk about. I wore the white shirt that is now in the cupboard. Lakshmi’s grandmother tied a thread on my wrist and told me, "Look after her, she is braver than you." She was right.' }),
-      E({ title: 'Arjun was born', date: '1982-11-09', category: 'child', mood: 3, place: 'Bhilai Steel Plant Hospital', media: [img('baby')], people: ['p_arjun', 'p_lakshmi'],
+      E({ title: 'Arjun was born', date: '1982-11-09', category: 'child', mood: 3, place: 'Steel Plant Hospital, Bhilai', media: [img('baby')], people: ['p_arjun', 'p_lakshmi'],
         story: 'You were born at 4:40 in the morning during a power cut. The nurse brought you to me by the light of a torch. You were so small and so angry. I promised you, right there, that you would never have to leave the temple without your bicycle.' }),
-      E({ title: 'Arjun’s first steps', date: '1983-10-02', category: 'firsts', mood: 3, place: 'Quarter 14-B, Sector 6', media: [img('steps')], people: ['p_arjun'],
+      E({ title: 'Arjun’s first steps', date: '1983-10-02', category: 'firsts', mood: 3, place: 'Quarter 14-B, Sector 6, Bhilai', media: [img('steps')], people: ['p_arjun'],
         story: 'Four steps from the sofa to my knees, then you sat down and clapped for yourself. Your mother missed it because she was making tea, so you did it again for her. You have always liked an audience.' }),
       E({ title: 'Bought our first motorcycle', date: '1985-04-14', category: 'firsts', mood: 2, place: 'Bhilai', media: [img('scooter')],
         story: 'A second-hand Yezdi Roadking, black and loud. Lakshmi in the back, Arjun standing in front holding the handle. That bike took us to Kerala and back twice.' }),
@@ -195,18 +197,21 @@
         lesson: 'Do not carry bad news alone. The four days I hid it were worse than the year of struggle that followed.' }),
       E({ title: 'Started Menon Engineering Works with two lathes', date: '1993-01-15', category: 'success', mood: 2, place: 'Peenya, Bengaluru',
         story: 'A rented shed, two second-hand lathes and one customer who paid late. Lakshmi did the books at night. Arjun swept the floor on Saturdays for one rupee. By 2001 we had fourteen people on the payroll.' }),
-      E({ title: 'Achan passed away', date: '1998-09-11', category: 'loss', mood: -3, place: 'Kochi',
+      E({ title: 'Achan passed away', date: '1998-09-11', category: 'loss', mood: -3, place: 'General Hospital, Kochi', people: ['p_achan'],
         story: 'I reached the hospital forty minutes too late. He had asked the nurse whether the train was on time. In his shirt pocket there was a folded newspaper cutting about my workshop.',
         lesson: 'Say the thing now. I always thought there would be another visit to tell him he was my hero.' }),
       E({ title: 'Meera’s first day at college', date: '2005-07-18', category: 'school', mood: 2, place: 'Pune', people: ['p_meera'],
         story: 'She would not let me carry her bag into the hostel. I waited in the car for an hour after she went in, just in case. She never came back out. That is how it should be.' }),
       E({ title: 'I became a grandfather', date: '2008-11-20', category: 'child', mood: 3, place: 'Bengaluru', media: [img('family')], people: ['p_aarav', 'p_arjun'],
         story: 'Aarav, you were born on a Thursday, and you had your great-grandfather’s ears. Your father handed you to me and his hands were shaking, the same way mine did in 1982. Some things are inherited without a will.' }),
-      E({ title: 'Heart surgery, and a second chance', date: '2013-01-22', category: 'health', mood: -2, place: 'Narayana Health, Bengaluru',
+      E({ title: 'Heart surgery, and a second chance', date: '2013-01-22', category: 'health', mood: -2, place: 'Narayana Health, Bengaluru', people: ['p_lakshmi', 'p_arjun'],
         story: 'Triple bypass at fifty-four. The night before, I wrote letters to all of you and hid them in the workshop drawer. I am glad you never had to read them then.',
         lesson: 'Your health is the first thing you give your family. I learned to walk every morning, and I still do.' }),
       E({ title: 'My 60th birthday and handing over the workshop', date: '2018-03-14', category: 'birthday', mood: 2, place: 'Bengaluru', media: [img('birthday')], people: ['p_arjun', 'p_meera', 'p_lakshmi', 'p_aarav', 'p_diya'],
         story: 'Diya made the balloons and Aarav made a speech. I gave the workshop keys to Arjun at the end of the party. He tried to refuse. I told him a key is only useful if somebody turns it.' })
+      ,E({ title: 'The day Achan gave me the workshop keys', date: '2018-03-15', category: 'work', mood: 2, place: 'Peenya, Bengaluru', toldBy: 'p_arjun', people: ['p_arjun'],
+        story: 'My side of the story. At the party I tried to give the keys back. The next morning I went to the workshop at six, thinking I would be the first. Achan was already there, sweeping the floor like he did in 1993. He said, "The keys are yours. The broom is still mine." He came every morning for another year.',
+        lesson: 'Handing over is a process, not a moment.' })
     ];
     for (const e of events) await Store.put('events', e);
 

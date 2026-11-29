@@ -29,6 +29,37 @@ Pricing and features change often. The comparisons below come from public materi
 | **Day One** (journal) | A beautiful, private writing experience. | Built for yourself, not for heirs. No inheritance planning. |
 | **Chatbooks / photo books** | Physical books families keep. | Photos with captions, not stories. |
 
+### Second competitor sweep: life-timeline apps
+
+A second list from a friend's research focused on life-timeline apps. Most are small iPhone apps, and the only evidence about them is their App Store listings, which the developers write themselves. Two names on the list ("Lifely" with music and emotions, and "Aatlas") did not match any product I could find, so the closest real apps are used instead.
+
+| Product | What they do well (we take it) | Where they fall short (our advantage) |
+|---|---|---|
+| **Chroneux** | Separate timelines, a map, a calendar, statistics, and read-only example timelines to explore first | Private journal for yourself. No heirs, no sealed letters, no voice. iPhone only. |
+| **Lifely** (timeline maker journal) | Zoomable single timeline, separate "stories" by topic, password protection | Diary for yourself, nothing passes to family |
+| **Lifeline: Journey / Life's Stories** | A song attached to a moment, songs of each year, slideshows with music | Mood diary with no inheritance, letters or family |
+| **Rewoven / Life's Stories** (closest to "Aatlas") | Family members add memories to one shared timeline. Voice memos, map pins. | No sealing, no heirloom objects, no "what it taught me" |
+| **MyTimeLine** | Clean vertical timeline, on-device data, export to PDF, CSV and JSON | Free tier limited to 50 events and 5 photos. Ours has no limit. |
+| **MyLife and life-in-weeks apps** (Life Grid, Lifev, Momento) | The striking "your life in weeks" grid | A grid of empty squares with no stories in them |
+| **Timeline / LifeTimeline mood journals** | Mood charts and insights | Mood about today, not the shape of a whole life told to children |
+| **FamilySearch Memories** | Family trees with ancestors, memories of people who have died | Genealogy of the dead, not a living person's story |
+| **Remento** | QR codes in printed books that play the voice | Subscription. AI rewrites speech. |
+| **1 Second Everyday** | A tiny daily habit that becomes a moving montage | Video clips with no story or meaning attached |
+| **Polarsteps** | Travel tracked as a route, turned into a travel book | Travel only |
+| **FamilyAlbum** | Private sharing, free storage, monthly prints, per-person visibility | Baby photos only. Reviewers mention trouble adding extended family. Premium can only be cancelled through the App Store. |
+| **Day One / Google Photos / Storyworth / HereAfter / FutureMe** | Covered in the first table above | |
+
+**What we took from this sweep, and how each became an advantage:**
+- **Life reel** (from 1 Second Everyday and the slideshow apps): the whole life plays as a full-screen slideshow with year, age, town and the lesson from each memory, with your own music. Theirs are montages; ours tells the story.
+- **Life in weeks** (from the life-grid apps): every week of the life as one square, with memories shown in gold for high points and blue for hard times. Theirs are empty squares; ours are clickable stories.
+- **Life in numbers** (from Chroneux and MyTimeLine statistics): stories by decade, who appears most, towns lived in, high points to hard times, and **the longest stretches of years with no stories**, each with a button to fill it. Statistics that make the archive more complete, not just counts.
+- **Places** (from Chroneux and Polarsteps maps): the life as a numbered route of towns in order (Kochi, Munnar, Trivandrum, Bhilai, Bengaluru), each with its memories. It works offline with no map service. A real map is planned for the hosted version.
+- **Song from that time** (from Lifeline: Journey): any memory can name the song playing in the background.
+- **Told by** (from Rewoven's collaborative timeline): a son or grandchild can add their own side of a memory. The sample includes Arjun's side of the day he got the workshop keys.
+- **Ancestors and remembrance** (from FamilySearch): the tree now has rows for grandparents and parents, and people who have died are marked "In loving memory" with their years. They can be in memories but are not offered as letter recipients.
+- **Passcode lock** (from Lifely): an optional 4 to 8 digit passcode on a shared family device.
+- Not taken: FamilyAlbum's monthly free prints and Remento's QR codes in books both need the hosted version and a print partner. They are on the roadmap under printed books.
+
 ### What Heirloom combines that nobody else does
 
 1. **A life timeline, objects, voice and time-locked letters in one place.** Each competitor owns one piece. We connect them: a memory links to the shirt, and the shirt links to the letter.
@@ -59,6 +90,10 @@ A working, installable web app in `heirloom/`. It keeps all data on the device, 
 | **Gifts** | 17 occasion templates (life journey, welcome to the world, love story, anniversary, Valentine's reasons, housewarming, graduation, Mother's and Father's Day, friendship, retirement, farewell, family legacy, baby shower, business anniversary, a pet's life story and more). Each gift opens like a present in seven parts: welcome, our story, milestones, gallery, messages from loved ones, future chapters (that person's sealed letters, with countdowns) and special moments with tap-to-reveal surprises. |
 | **Video** | Photos and videos side by side in memories, heirlooms, letters and gifts |
 | **Languages** | Live transcription in English, Hindi, Telugu, Tamil, Malayalam, Kannada, Marathi, Bengali and Gujarati (in Chrome and Edge) |
+| **Life at a glance** | Life reel slideshow with music, life-in-weeks grid, life in numbers with the longest gaps to fill |
+| **Places** | The life as a route of towns in order, each with its memories |
+| **Family tree** | Grandparents and parents through great-grandchildren, with remembrance for those who have died. Memories can be told by a family member. |
+| **Passcode lock** | Optional 4 to 8 digit passcode for shared devices |
 | **Story prompts** | 51 questions across the six life chapters, with answered tracking |
 | **Family & heirs** | Simple family tree, people with relationships and birth dates, keepers, "See as" heir view |
 | **Life book** | Book layout with cover, contents, chapters and heirlooms. Print or save as PDF (when opened from its own website). |
