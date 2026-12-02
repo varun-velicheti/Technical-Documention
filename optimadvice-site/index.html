@@ -417,13 +417,50 @@ h2 em{font-style:normal;color:var(--blue)}
 .m-cta{margin-top:56px;display:flex;align-items:center;justify-content:center;gap:16px 24px;flex-wrap:wrap;text-align:center}
 
 /* ---------- Consulting ---------- */
-#consulting{background:#fff}
-.svc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-.svc{padding:32px 30px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(180deg,#fff,#FAFCFF);transition:transform .3s var(--ease),box-shadow .3s,border-color .3s}
-.svc:hover{transform:translateY(-4px);box-shadow:var(--sh-lg);border-color:transparent}
-.svc h3{font-weight:700;font-size:21px;letter-spacing:-.025em;line-height:1.25;margin:24px 0 8px}
-.svc p{font-size:15px;color:var(--body);line-height:1.65}
-.method-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:56px;counter-reset:m}
+#consulting{background:radial-gradient(ellipse 45% 40% at 0% 0%,rgba(47,107,219,.07),transparent 70%),radial-gradient(ellipse 40% 40% at 100% 100%,rgba(157,211,92,.08),transparent 70%),#fff}
+.svc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.svc{position:relative;overflow:hidden;padding:28px 26px 24px;border:1px solid var(--line);border-radius:24px;background:#fff;display:flex;flex-direction:column;transition:transform .35s var(--ease),box-shadow .35s,border-color .35s}
+.svc::before{content:"";position:absolute;width:240px;height:240px;right:-100px;top:-100px;border-radius:50%;background:radial-gradient(circle,rgba(47,107,219,.14),transparent 70%);opacity:0;transition:opacity .4s}
+.svc.g::before{background:radial-gradient(circle,rgba(157,211,92,.2),transparent 70%)}
+.svc:hover{transform:translateY(-5px);box-shadow:var(--sh-lg);border-color:transparent}
+.svc:hover::before{opacity:1}
+.svc>*{position:relative}
+.svc-top{display:flex;align-items:center;justify-content:space-between}
+.si{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#4F8FF7,#2A60CC);box-shadow:0 12px 22px -12px rgba(47,107,219,.9);transition:transform .35s var(--ease)}
+.svc.g .si{background:linear-gradient(145deg,#A8DB66,#5E9A2A);box-shadow:0 12px 22px -12px rgba(79,138,31,.9)}
+.svc:hover .si{transform:rotate(-6deg) scale(1.06)}
+.si svg{width:24px;height:24px}
+.svc-n{font-family:var(--display);font-weight:700;font-size:13px;color:var(--line-2)}
+.svc h3{font-weight:800;font-size:20px;letter-spacing:-.03em;line-height:1.2;margin:22px 0 8px}
+.svc p{font-size:14.5px;color:var(--body);line-height:1.65}
+.svc-go{margin-top:auto;padding-top:18px;display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:var(--blue);align-self:flex-start}
+.svc.g .svc-go{color:var(--green)}
+.svc-go span{transition:transform .25s var(--ease)}
+.svc-go:hover span{transform:translate(3px,-3px)}
+/* featured */
+.svc.feat{grid-column:span 2;flex-direction:row;gap:28px;align-items:stretch;color:#fff;border:0;background:radial-gradient(ellipse 80% 90% at 0% 0%,rgba(47,107,219,.6),transparent 60%),radial-gradient(ellipse 60% 70% at 100% 100%,rgba(157,211,92,.2),transparent 60%),linear-gradient(160deg,var(--navy-2),var(--navy-3));box-shadow:0 30px 60px -30px rgba(10,22,48,.7)}
+.svc.feat::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:30px 30px;-webkit-mask-image:linear-gradient(90deg,#000,transparent 70%);mask-image:linear-gradient(90deg,#000,transparent 70%);pointer-events:none}
+.svc.feat .fl-txt{flex:1;display:flex;flex-direction:column;min-width:0}
+.svc.feat p{color:var(--navy-body)}
+.svc.feat .svc-n{color:rgba(255,255,255,.35)}
+.svc.feat .svc-go{color:var(--green-l)}
+.svc.feat h3{font-size:26px}
+.svc-badge{display:inline-flex;align-self:flex-start;margin-top:14px;padding:5px 11px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:rgba(157,211,92,.15);color:var(--green-l)}
+.pmap{position:relative;flex:0 0 46%;min-height:210px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);overflow:hidden}
+.pmap::before,.pmap::after{content:"";position:absolute;background:rgba(255,255,255,.18)}
+.pmap::before{left:50%;top:12%;bottom:12%;width:1px}
+.pmap::after{top:50%;left:8%;right:8%;height:1px}
+.pmap .ax{position:absolute;font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.45)}
+.ax.t{top:6px;left:50%;transform:translateX(-50%)}.ax.b{bottom:6px;left:50%;transform:translateX(-50%)}
+.ax.l{left:8px;top:50%;transform:translateY(-140%)}.ax.r{right:8px;top:50%;transform:translateY(-140%)}
+.pmap i{position:absolute;width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.3);transform:translate(-50%,-50%)}
+.pmap i.you{width:18px;height:18px;background:var(--green-l);box-shadow:0 0 0 6px rgba(157,211,92,.2),0 0 24px rgba(157,211,92,.7);animation:pulse 2.4s infinite}
+.pmap b{position:absolute;transform:translate(-50%,-50%);margin-top:-24px;padding:3px 8px;border-radius:999px;background:var(--green-l);color:#132406;font-size:10.5px;font-weight:700;white-space:nowrap}
+/* CTA card */
+.svc.cta2{grid-column:span 2;flex-direction:row;align-items:center;justify-content:space-between;gap:20px;background:linear-gradient(120deg,var(--blue-soft),var(--green-soft));border-color:transparent}
+.svc.cta2 h3{margin:0 0 6px}
+.svc.cta2 .ctas{display:flex;gap:10px;flex-wrap:wrap;flex-shrink:0}
+.method-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:56px}
 .method{padding:26px 24px;border-radius:20px;background:var(--bg-2);border:1px solid var(--line);position:relative}
 .method span{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--blue);background:#fff;border:1px solid var(--line);padding:4px 10px;border-radius:999px}
 .method:last-child{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -431,6 +468,30 @@ h2 em{font-style:normal;color:var(--blue)}
 .method:last-child p{color:var(--navy-body)}
 .method h3{font-weight:700;font-size:21px;letter-spacing:-.025em;margin:16px 0 8px}
 .method p{font-size:15px;line-height:1.65;color:var(--body)}
+/* process timeline */
+#consulting .method-grid{position:relative;margin-top:64px;gap:20px}
+#consulting .method-grid::before{content:"";position:absolute;left:12.5%;right:12.5%;top:22px;height:2px;background:linear-gradient(90deg,var(--blue),#5C9AE8,var(--green-l));opacity:.6}
+#consulting .method{background:transparent;border:0;padding:0;text-align:center;display:flex;flex-direction:column;align-items:center}
+#consulting .method .dot{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid var(--blue);color:var(--blue-d);font-family:var(--display);font-weight:800;font-size:15px;position:relative;z-index:1;box-shadow:0 0 0 6px #fff,0 10px 20px -10px rgba(47,107,219,.6)}
+#consulting .method:last-child .dot{background:var(--green-l);border-color:var(--green-l);color:#132406;box-shadow:0 0 0 6px #fff,0 10px 24px -8px rgba(79,138,31,.8)}
+#consulting .method .card{margin-top:18px;width:100%;padding:22px 20px;border-radius:20px;background:#fff;border:1px solid var(--line);box-shadow:var(--sh);transition:transform .3s var(--ease),box-shadow .3s}
+#consulting .method:hover .card{transform:translateY(-4px);box-shadow:var(--sh-lg)}
+#consulting .method span{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.12em;color:var(--blue);background:var(--blue-soft);border:0;padding:4px 10px;border-radius:999px}
+#consulting .method:last-child span{background:var(--green-soft);color:var(--green)}
+#consulting .method h3{font-weight:800;font-size:20px;margin:12px 0 6px;color:var(--ink)}
+#consulting .method p{font-size:14px;color:var(--body)}
+#consulting .method:last-child{color:inherit;background:transparent}
+#consulting .method:last-child p{color:var(--body)}
+@media (max-width:1080px){.svc.feat,.svc.cta2{grid-column:span 2}}
+@media (max-width:900px){#consulting .method-grid::before{display:none}}
+@media (max-width:620px){
+  .svc.feat,.svc.cta2{grid-column:auto;flex-direction:column;align-items:stretch}
+  .pmap{flex:none;min-height:190px}
+  .svc.feat h3{font-size:23px}
+  #consulting .method-grid{gap:14px}
+  #consulting .method{flex-direction:row;align-items:flex-start;text-align:left;gap:14px}
+  #consulting .method .card{margin-top:0}
+}
 
 /* ---------- Cube (3D puzzle) ---------- */
 .system{background:radial-gradient(ellipse 50% 45% at 28% 55%,rgba(47,107,219,.35),transparent 70%),radial-gradient(ellipse 40% 40% at 90% 10%,rgba(157,211,92,.08),transparent 70%),var(--navy);color:#fff;overflow:hidden}
@@ -1048,18 +1109,22 @@ footer{background:var(--navy-3);color:var(--navy-body);padding:72px 0 32px;font-
       <p class="section-intro">We sit with founders, find where growth is stuck and build a plan across market, offer, marketing and sales.</p>
     </div>
     <div class="svc-grid">
-      <article class="svc reveal"><div class="mono">MR</div><h3>Market research and positioning</h3><p>Understand your customers, competitors and pricing, then pick the position that is hardest for rivals to copy.</p></article>
-      <article class="svc reveal"><div class="mono">OF</div><h3>Offer and funnel strategy</h3><p>Shape the offer, the page and the follow-up so more of your leads turn into paying customers.</p></article>
-      <article class="svc reveal"><div class="mono">PM</div><h3>Performance marketing</h3><p>Plan, launch and optimize Meta ad campaigns with clear budgets, targets and weekly reviews.</p></article>
-      <article class="svc reveal"><div class="mono">WB</div><h3>Websites and brand</h3><p>A site and visual identity that look credible and convert, delivered on WordPress or as custom pages.</p></article>
-      <article class="svc reveal"><div class="mono">ST</div><h3>Sales and team training</h3><p>Live sessions and camps that teach your team to sell, run campaigns and manage the numbers.</p></article>
-      <article class="svc reveal"><div class="mono">AU</div><h3>Custom tools and automation</h3><p>Dashboards, calculators and automations built around how your business actually runs.</p></article>
+      <article class="svc feat reveal">
+        <div class="fl-txt"><div class="svc-top"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/><path d="M11 8v6M8 11h6"/></svg></span><span class="svc-n">01</span></div><span class="svc-badge">Where most growth starts</span><h3>Market research and positioning</h3><p>Understand your customers, competitors and pricing, then pick the position that is hardest for rivals to copy.</p><a class="svc-go" href="https://wa.me/919704365718?text=Hi%20OptimAdvice%2C%20I%20would%20like%20to%20discuss%20market%20research%20and%20positioning." target="_blank" rel="noopener">Discuss this <span aria-hidden="true">↗</span></a></div>
+        <div class="pmap" aria-hidden="true"><span class="ax t">Premium</span><span class="ax b">Budget</span><span class="ax l">Generic</span><span class="ax r">Specialist</span><i style="left:30%;top:30%"></i><i style="left:24%;top:66%"></i><i style="left:40%;top:74%"></i><i style="left:62%;top:70%"></i><i style="left:38%;top:42%"></i><i class="you" style="left:74%;top:28%"></i><b style="left:74%;top:28%">Your position</b></div>
+      </article>
+      <article class="svc g reveal"><div class="svc-top"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg></span><span class="svc-n">02</span></div><h3>Offer and funnel strategy</h3><p>Shape the offer, the page and the follow-up so more of your leads turn into paying customers.</p><a class="svc-go" href="https://wa.me/919704365718?text=Hi%20OptimAdvice%2C%20I%20would%20like%20to%20discuss%20offer%20and%20funnel%20strategy." target="_blank" rel="noopener">Discuss this <span aria-hidden="true">↗</span></a></article>
+      <article class="svc  reveal"><div class="svc-top"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></span><span class="svc-n">03</span></div><h3>Performance marketing</h3><p>Plan, launch and optimize Meta ad campaigns with clear budgets, targets and weekly reviews.</p><a class="svc-go" href="https://wa.me/919704365718?text=Hi%20OptimAdvice%2C%20I%20would%20like%20to%20discuss%20performance%20marketing." target="_blank" rel="noopener">Discuss this <span aria-hidden="true">↗</span></a></article>
+      <article class="svc g reveal"><div class="svc-top"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg></span><span class="svc-n">04</span></div><h3>Websites and brand</h3><p>A site and visual identity that look credible and convert, delivered on WordPress or as custom pages.</p><a class="svc-go" href="https://wa.me/919704365718?text=Hi%20OptimAdvice%2C%20I%20would%20like%20to%20discuss%20websites%20and%20brand." target="_blank" rel="noopener">Discuss this <span aria-hidden="true">↗</span></a></article>
+      <article class="svc  reveal"><div class="svc-top"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg></span><span class="svc-n">05</span></div><h3>Sales and team training</h3><p>Live sessions and camps that teach your team to sell, run campaigns and manage the numbers.</p><a class="svc-go" href="https://wa.me/919704365718?text=Hi%20OptimAdvice%2C%20I%20would%20like%20to%20discuss%20sales%20and%20team%20training." target="_blank" rel="noopener">Discuss this <span aria-hidden="true">↗</span></a></article>
+      <article class="svc g reveal"><div class="svc-top"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/><circle cx="12" cy="12" r="4"/></svg></span><span class="svc-n">06</span></div><h3>Custom tools and automation</h3><p>Dashboards, calculators and automations built around how your business actually runs.</p><a class="svc-go" href="https://wa.me/919704365718?text=Hi%20OptimAdvice%2C%20I%20would%20like%20to%20discuss%20custom%20tools%20and%20automation." target="_blank" rel="noopener">Discuss this <span aria-hidden="true">↗</span></a></article>
+      <article class="svc cta2 reveal"><div><h3>Not sure where to start?</h3><p>Tell us your business and we will tell you which service to begin with.</p></div><div class="ctas"><a class="btn btn-primary btn-sm" href="#lead">Get a free check <span class="arr" aria-hidden="true">↗</span></a><a class="btn btn-ghost btn-sm" href="https://wa.me/919704365718" target="_blank" rel="noopener">WhatsApp us</a></div></article>
     </div>
     <div class="method-grid reveal">
-      <div class="method"><span>01 / DIAGNOSE</span><h3>Understand</h3><p>We study your market, numbers and funnel to find what is holding growth back.</p></div>
-      <div class="method"><span>02 / STRATEGY</span><h3>Plan</h3><p>You get a clear strategy with priorities, budgets and targets for the next quarter.</p></div>
-      <div class="method"><span>03 / EXECUTION</span><h3>Build</h3><p>We build the pages, tools and campaigns, or coach your team to run them.</p></div>
-      <div class="method"><span>04 / IMPROVEMENT</span><h3>Scale</h3><p>We review results every week and put more budget behind what works.</p></div>
+      <div class="method"><span class="dot">01</span><div class="card"><span>DIAGNOSE</span><h3>Understand</h3><p>We study your market, numbers and funnel to find what is holding growth back.</p></div></div>
+      <div class="method"><span class="dot">02</span><div class="card"><span>STRATEGY</span><h3>Plan</h3><p>You get a clear strategy with priorities, budgets and targets for the next quarter.</p></div></div>
+      <div class="method"><span class="dot">03</span><div class="card"><span>EXECUTION</span><h3>Build</h3><p>We build the pages, tools and campaigns, or coach your team to run them.</p></div></div>
+      <div class="method"><span class="dot">04</span><div class="card"><span>IMPROVEMENT</span><h3>Scale</h3><p>We review results every week and put more budget behind what works.</p></div></div>
     </div>
   </div>
 </section>
